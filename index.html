@@ -117,12 +117,6 @@
             <video id="pc-video" autoplay playsinline muted
               class="hidden w-full h-full object-contain transition-transform duration-200"></video>
 
-            <button id="btn-force-play" type="button"
-              class="hidden absolute z-20 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xl transition">
-              <i data-lucide="play" class="w-4 h-4"></i>
-              Bấm để hiện video
-            </button>
-
             <canvas id="demo-canvas" width="1280" height="720"
               class="w-full h-full object-contain transition-transform duration-200"></canvas>
 
@@ -131,6 +125,29 @@
 
             <div id="pc-grid" class="hidden absolute inset-0 grid-overlay pointer-events-none"></div>
 
+            <!-- Fallback Play button if autoplay blocked -->
+            <button id="btn-force-play" type="button"
+              class="hidden absolute z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xl transition">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              Bấm để hiện video
+            </button>
+
+            <!-- Live Diagnostic Overlay (shown only when connected but 0x0 frames) -->
+            <div id="diag-overlay"
+              class="hidden absolute inset-x-4 bottom-4 z-20 bg-zinc-950/90 border border-amber-500/40 backdrop-blur-md rounded-xl p-3 text-xs space-y-1">
+              <div class="font-semibold text-amber-300 flex items-center gap-1.5">
+                <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                Đang chờ khung hình từ điện thoại...
+              </div>
+              <div id="diag-text" class="font-mono text-[11px] text-zinc-300">
+                ICE: checking | Video: 0×0 | Bytes: 0
+              </div>
+              <div id="diag-hint" class="text-[11px] text-zinc-400">
+                Nếu quá 5 giây vẫn 0 bytes, hãy kết nối PC và điện thoại vào chung một mạng Wi-Fi.
+              </div>
+            </div>
+
+            <!-- HUD Stats -->
             <div id="pc-hud" class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-sm border border-white/10 text-[11px] font-medium text-white">
                 <span id="hud-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
@@ -181,7 +198,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
-              <button id="btn-audio-mute" type="button" title="Bật/tắt tiếng từ điện thoại"
+              <button id="btn-audio-mute" type="button" title="Bật/tắt tiếng"
                 class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition border border-zinc-700/60">
                 <i id="icon-audio-mute" data-lucide="volume-x" class="w-3.5 h-3.5"></i>
                 <span id="label-audio-mute" class="hidden sm:inline">Tắt tiếng</span>
@@ -203,17 +220,15 @@
             </div>
           </div>
 
-          <!-- Quick 2-step guide -->
-          <div class="obs-hide bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
-                <i data-lucide="zap" class="w-3.5 h-3.5 text-emerald-400"></i>
-                Kết nối nhanh trong 3 giây (không cần copy/paste)
-              </div>
-              <p class="text-xs text-zinc-400 leading-relaxed">
-                Lấy điện thoại <strong class="text-zinc-200">quét mã QR bên phải</strong> (hoặc nhập mã 4 số ở tab Điện thoại Phát) rồi bấm <strong class="text-zinc-200">Kết nối &amp; Phát</strong>. Để đưa vào Zoom/Meet, bấm <strong class="text-zinc-200">Chế độ OBS</strong> và bật <strong class="text-zinc-200">Virtual Camera</strong> trong OBS.
-              </p>
+          <!-- Compact guide -->
+          <div class="obs-hide bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-4">
+            <div class="text-xs font-semibold text-zinc-200 flex items-center gap-1.5 mb-1">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+              WebRTC 1 chiều trực tiếp (đã sửa lỗi màn hình đen PeerJS)
             </div>
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Bản này chỉ dùng PeerJS để trao đổi tín hiệu mở phòng (qua mã 4 số/QR), còn hình ảnh được truyền bằng <strong class="text-zinc-200">RTCPeerConnection gốc</strong> chuẩn 1 chiều. Khi có luồng kết nối, bảng chẩn đoán bên dưới khung hình sẽ báo rõ trạng thái <strong class="text-zinc-200">ICE</strong> và số byte nhận được.
+            </p>
           </div>
         </div>
 
@@ -240,7 +255,7 @@
                 aria-label="Mã QR kết nối nhanh"></div>
               <div class="space-y-2 min-w-0 flex-1">
                 <div>
-                  <div class="text-[10px] text-zinc-400 uppercase tracking-wider font-medium">Mã phòng (Room Code)</div>
+                  <div class="text-[10px] text-zinc-400 uppercase tracking-wider font-medium">Mã phòng</div>
                   <div id="room-code-display" class="text-2xl font-mono font-bold tracking-widest text-emerald-400">
                     ----
                   </div>
@@ -294,7 +309,6 @@
                 </div>
                 <input id="filter-brightness" type="range" min="50" max="160" value="100" class="w-full" />
               </div>
-
               <div class="space-y-1">
                 <div class="flex justify-between text-zinc-300">
                   <span>Tương phản</span>
@@ -302,7 +316,6 @@
                 </div>
                 <input id="filter-contrast" type="range" min="50" max="170" value="100" class="w-full" />
               </div>
-
               <div class="space-y-1">
                 <div class="flex justify-between text-zinc-300">
                   <span>Bão hòa màu</span>
@@ -310,7 +323,6 @@
                 </div>
                 <input id="filter-saturate" type="range" min="0" max="200" value="100" class="w-full" />
               </div>
-
               <div class="space-y-1">
                 <div class="flex justify-between text-zinc-300">
                   <span>Thu phóng (Zoom)</span>
@@ -361,6 +373,7 @@
               <span id="btn-connect-label">Kết nối &amp; Phát</span>
             </button>
           </div>
+          <div id="phone-diag" class="hidden font-mono text-[11px] text-zinc-400 bg-zinc-950/80 border border-zinc-800 rounded-lg px-3 py-2"></div>
         </div>
 
         <!-- Phone Camera Preview & Settings -->
@@ -387,7 +400,6 @@
                 <option value="user">Camera trước</option>
               </select>
             </div>
-
             <div class="space-y-1">
               <label for="phone-res" class="text-[11px] font-medium text-zinc-400">Độ phân giải</label>
               <select id="phone-res"
@@ -397,7 +409,6 @@
                 <option value="640x480">SD 480p (Nhẹ pin)</option>
               </select>
             </div>
-
             <div class="space-y-1">
               <label for="phone-fps" class="text-[11px] font-medium text-zinc-400">Khung hình</label>
               <select id="phone-fps"
@@ -435,16 +446,14 @@
 
   <script>
     (() => {
-      const PEER_PREFIX = 'cambridge-v1-';
-      const PEER_OPTIONS = {
-        debug: 0,
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' }
-          ]
-        }
+      const PEER_PREFIX = 'cambridge-v2-';
+      const RTC_CONFIG = {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun3.l.google.com:19302' }
+        ]
       };
 
       const state = {
@@ -455,14 +464,19 @@
         grid: false,
         freeze: false,
         showHud: true,
-        sourceMode: 'demo', // 'demo' | 'local' | 'webrtc'
+        sourceMode: 'demo',
         filters: { brightness: 100, contrast: 100, saturate: 100, zoom: 100 },
         localStream: null,
         phoneStream: null,
         wakeLock: null,
         pcPeer: null,
+        pcConn: null,
+        pcRTC: null,
+        remoteStream: null,
         senderPeer: null,
-        activeCall: null,
+        senderConn: null,
+        senderRTC: null,
+        statsTimer: null,
         demoRafId: null,
         demoFrameCount: 0,
         lastFpsTime: performance.now(),
@@ -489,7 +503,6 @@
         }
       }
 
-      // ---------- Toast ----------
       function showToast(message, type = 'info') {
         const container = $('toast-container');
         const colors = {
@@ -534,15 +547,13 @@
         ta.remove();
       }
 
-      // ---------- QR Code ----------
       function renderQR(code) {
         $('room-code-display').textContent = code;
         const container = $('qr-container');
         container.innerHTML = '';
-        const url = buildJoinUrl(code);
         if (window.QRCode) {
           new QRCode(container, {
-            text: url,
+            text: buildJoinUrl(code),
             width: 128,
             height: 128,
             colorDark: '#09090b',
@@ -554,7 +565,6 @@
         }
       }
 
-      // ---------- Status ----------
       function updateGlobalStatus(mode, text) {
         const dot = $('status-dot');
         const label = $('status-text');
@@ -587,8 +597,72 @@
         $('pc-peer-text').textContent = text;
       }
 
-      // ---------- PeerJS PC Receiver ----------
+      function setPhoneDiag(text) {
+        const el = $('phone-diag');
+        if (!text) {
+          el.classList.add('hidden');
+          return;
+        }
+        el.textContent = text;
+        el.classList.remove('hidden');
+      }
+
+      // ---------- Cleanup Stats & PC RTC ----------
+      function cleanupPcRtc() {
+        if (state.statsTimer) {
+          clearInterval(state.statsTimer);
+          state.statsTimer = null;
+        }
+        if (state.pcRTC) {
+          try { state.pcRTC.close(); } catch {}
+          state.pcRTC = null;
+        }
+        state.remoteStream = null;
+        $('diag-overlay').classList.add('hidden');
+      }
+
+      function startPcStatsMonitor(pc) {
+        if (state.statsTimer) clearInterval(state.statsTimer);
+        state.statsTimer = setInterval(async () => {
+          if (!pc || pc.connectionState === 'closed') return;
+          const video = $('pc-video');
+          let bytes = 0;
+          let fps = 0;
+          let frames = 0;
+          try {
+            const stats = await pc.getStats();
+            stats.forEach((r) => {
+              if (r.type === 'inbound-rtp' && r.kind === 'video') {
+                bytes = r.bytesReceived || 0;
+                fps = r.framesPerSecond || 0;
+                frames = r.framesDecoded || 0;
+              }
+            });
+          } catch {}
+
+          const resW = video.videoWidth || 0;
+          const resH = video.videoHeight || 0;
+          if (fps > 0) $('hud-fps').textContent = `${Math.round(fps)} FPS`;
+          if (resW > 0 && resH > 0) {
+            $('hud-res').textContent = `${resW}×${resH}`;
+            $('diag-overlay').classList.add('hidden');
+          } else {
+            $('diag-overlay').classList.remove('hidden');
+            $('diag-text').textContent = `ICE: ${pc.iceConnectionState} | Video: ${resW}×${resH} | Frames: ${frames} | Bytes: ${bytes}`;
+            if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
+              $('diag-hint').textContent = 'Mạng đang chặn kết nối P2P trực tiếp (NAT/4G). Hãy đưa PC và điện thoại vào chung một mạng Wi-Fi!';
+            } else if (bytes > 0 && frames === 0) {
+              $('diag-hint').textContent = 'Đang nhận dữ liệu nhưng chưa giải mã được khung hình — thử đổi độ phân giải trên điện thoại sang 720p.';
+            } else {
+              $('diag-hint').textContent = 'Nếu quá 5 giây vẫn 0 bytes, hãy kết nối PC và điện thoại vào chung một mạng Wi-Fi.';
+            }
+          }
+        }, 1000);
+      }
+
+      // ---------- PC Receiver (PeerJS Signaling + Native RTCPeerConnection) ----------
       function startPcReceiverPeer() {
+        cleanupPcRtc();
         if (state.pcPeer) {
           try { state.pcPeer.destroy(); } catch {}
           state.pcPeer = null;
@@ -604,32 +678,90 @@
         setPcPeerStatus('amber', `Đang mở phòng ${state.roomCode}...`);
 
         try {
-          const peer = new Peer(peerId, PEER_OPTIONS);
+          const peer = new Peer(peerId, { debug: 0 });
           state.pcPeer = peer;
 
           peer.on('open', () => {
             setPcPeerStatus('green', `Sẵn sàng! Quét QR hoặc nhập mã ${state.roomCode} trên điện thoại.`);
           });
 
-          peer.on('call', (call) => {
-            setPcPeerStatus('amber', 'Điện thoại đang kết nối...');
-            call.answer();
-            state.activeCall = call;
+          peer.on('connection', (conn) => {
+            state.pcConn = conn;
+            const pendingIce = [];
 
-            call.on('stream', (remoteStream) => {
-              showVideoStream(remoteStream, 'webrtc');
-              setPcPeerStatus('green', 'Đã kết nối camera điện thoại thành công!');
-              showToast('Đã nhận hình từ điện thoại!', 'success');
+            conn.on('open', () => {
+              setPcPeerStatus('amber', 'Điện thoại đã nối kênh tín hiệu, đang mở video...');
             });
 
-            call.on('close', () => {
-              if (state.sourceMode === 'webrtc') showVideoStream(null, 'demo');
-              setPcPeerStatus('green', `Điện thoại đã ngắt. Chờ kết nối lại (${state.roomCode}).`);
-              showToast('Điện thoại đã ngắt kết nối.', 'info');
+            conn.on('data', async (msg) => {
+              if (!msg || typeof msg !== 'object') return;
+              try {
+                if (msg.type === 'offer' && msg.sdp) {
+                  cleanupPcRtc();
+                  const pc = new RTCPeerConnection(RTC_CONFIG);
+                  state.pcRTC = pc;
+                  state.remoteStream = new MediaStream();
+
+                  pc.ontrack = (event) => {
+                    const track = event.track;
+                    if (event.streams && event.streams[0]) {
+                      state.remoteStream = event.streams[0];
+                    } else if (track && !state.remoteStream.getTracks().some((t) => t.id === track.id)) {
+                      state.remoteStream.addTrack(track);
+                    }
+                    showVideoStream(state.remoteStream, 'webrtc');
+                    startPcStatsMonitor(pc);
+                  };
+
+                  pc.onicecandidate = (e) => {
+                    if (e.candidate && conn.open) {
+                      conn.send({ type: 'ice', candidate: e.candidate.toJSON() });
+                    }
+                  };
+
+                  pc.oniceconnectionstatechange = () => {
+                    const st = pc.iceConnectionState;
+                    if (st === 'connected' || st === 'completed') {
+                      setPcPeerStatus('green', 'Kết nối P2P thành công!');
+                    } else if (st === 'failed') {
+                      setPcPeerStatus('red', 'Bị tường lửa/NAT chặn kết nối P2P — thử chung Wi-Fi.');
+                    } else if (st === 'disconnected') {
+                      setPcPeerStatus('amber', 'Kết nối đang gián đoạn...');
+                    }
+                  };
+
+                  await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                  while (pendingIce.length > 0) {
+                    const c = pendingIce.shift();
+                    await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+                  }
+
+                  const answer = await pc.createAnswer();
+                  await pc.setLocalDescription(answer);
+                  conn.send({ type: 'answer', sdp: pc.localDescription.toJSON() });
+                  startPcStatsMonitor(pc);
+                } else if (msg.type === 'ice' && msg.candidate) {
+                  if (state.pcRTC && state.pcRTC.remoteDescription) {
+                    await state.pcRTC.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+                  } else {
+                    pendingIce.push(msg.candidate);
+                  }
+                } else if (msg.type === 'bye') {
+                  cleanupPcRtc();
+                  showVideoStream(null, 'demo');
+                  setPcPeerStatus('green', `Điện thoại đã dừng. Chờ kết nối lại (${state.roomCode}).`);
+                }
+              } catch (err) {
+                setPcPeerStatus('red', `Lỗi thiết lập WebRTC: ${err.message}`);
+              }
             });
 
-            call.on('error', () => {
-              setPcPeerStatus('red', 'Lỗi truyền video từ điện thoại.');
+            conn.on('close', () => {
+              if (state.sourceMode === 'webrtc') {
+                cleanupPcRtc();
+                showVideoStream(null, 'demo');
+                setPcPeerStatus('green', `Điện thoại đã ngắt. Chờ kết nối lại (${state.roomCode}).`);
+              }
             });
           });
 
@@ -639,14 +771,14 @@
               startPcReceiverPeer();
               return;
             }
-            setPcPeerStatus('amber', 'Kênh tự động tạm gián đoạn — kiểm tra mạng hoặc bấm Đổi mã.');
+            setPcPeerStatus('amber', 'Kênh tự động tạm gián đoạn — bấm Đổi mã để thử lại.');
           });
         } catch {
           setPcPeerStatus('amber', 'Không thể khởi tạo PeerJS ở môi trường hiện tại.');
         }
       }
 
-      // ---------- PeerJS Phone Sender ----------
+      // ---------- Phone Sender (PeerJS Signaling + Native RTCPeerConnection) ----------
       async function getPhoneMediaStream() {
         const [w, h] = $('phone-res').value.split('x').map(Number);
         const fps = Number($('phone-fps').value);
@@ -664,9 +796,16 @@
       }
 
       function stopPhoneSession() {
-        if (state.activeCall) {
-          try { state.activeCall.close(); } catch {}
-          state.activeCall = null;
+        if (state.senderConn && state.senderConn.open) {
+          try { state.senderConn.send({ type: 'bye' }); } catch {}
+        }
+        if (state.senderRTC) {
+          try { state.senderRTC.close(); } catch {}
+          state.senderRTC = null;
+        }
+        if (state.senderConn) {
+          try { state.senderConn.close(); } catch {}
+          state.senderConn = null;
         }
         if (state.senderPeer) {
           try { state.senderPeer.destroy(); } catch {}
@@ -687,6 +826,7 @@
         $('btn-connect-send').className = 'inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shadow-lg shadow-emerald-950/50 shrink-0';
         $('phone-state-badge').textContent = 'Sẵn sàng';
         $('phone-state-badge').className = 'px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 text-[11px] font-medium';
+        setPhoneDiag('');
       }
 
       async function togglePhoneConnectAndStream() {
@@ -708,12 +848,16 @@
 
         try {
           $('phone-state-badge').textContent = 'Đang mở camera...';
+          setPhoneDiag('Đang xin quyền camera...');
           const stream = await getPhoneMediaStream();
           state.phoneStream = stream;
 
           const pv = $('phone-video');
+          pv.muted = true;
+          pv.playsInline = true;
           pv.srcObject = stream;
           pv.classList.remove('hidden');
+          pv.play().catch(() => {});
           $('phone-placeholder').classList.add('hidden');
 
           if ($('chk-wakelock').checked && 'wakeLock' in navigator) {
@@ -725,31 +869,77 @@
             return;
           }
 
-          $('phone-state-badge').textContent = `Đang gọi PC (${code})...`;
           $('btn-connect-label').textContent = 'Dừng phát';
           $('btn-connect-send').className = 'inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition shadow-lg shrink-0';
+          setPhoneDiag(`Đang tìm phòng PC ${code}...`);
 
-          const peer = new Peer(PEER_OPTIONS);
+          const peer = new Peer({ debug: 0 });
           state.senderPeer = peer;
 
           peer.on('open', () => {
-            const call = peer.call(PEER_PREFIX + code, stream);
-            state.activeCall = call;
-            if (!call) {
-              showToast('Không thể gọi tới mã phòng này.', 'error');
-              return;
-            }
-            $('phone-state-badge').textContent = `Đang phát tới ${code}`;
-            $('phone-state-badge').className = 'px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-medium border border-emerald-500/30';
-            showToast(`Đang phát camera tới PC (${code})!`, 'success');
-            call.on('close', () => {
-              showToast('PC đã đóng kết nối.', 'info');
+            const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+            state.senderConn = conn;
+            const pendingIce = [];
+
+            conn.on('open', async () => {
+              setPhoneDiag('Đã nối kênh tín hiệu! Đang gửi luồng camera...');
+              const pc = new RTCPeerConnection(RTC_CONFIG);
+              state.senderRTC = pc;
+
+              stream.getTracks().forEach((track) => {
+                pc.addTrack(track, stream);
+              });
+
+              pc.onicecandidate = (e) => {
+                if (e.candidate && conn.open) {
+                  conn.send({ type: 'ice', candidate: e.candidate.toJSON() });
+                }
+              };
+
+              pc.oniceconnectionstatechange = () => {
+                const st = pc.iceConnectionState;
+                setPhoneDiag(`ICE: ${st} | Camera: ${stream.getVideoTracks()[0]?.label || 'OK'}`);
+                if (st === 'connected' || st === 'completed') {
+                  $('phone-state-badge').textContent = `Đang phát tới ${code}`;
+                  $('phone-state-badge').className = 'px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-medium border border-emerald-500/30';
+                  showToast(`Đã kết nối thành công tới PC (${code})!`, 'success');
+                } else if (st === 'failed') {
+                  $('phone-state-badge').textContent = 'Lỗi NAT/Mạng';
+                  showToast('Bị mạng chặn P2P! Hãy đưa PC & điện thoại về chung Wi-Fi.', 'error');
+                }
+              };
+
+              const offer = await pc.createOffer();
+              await pc.setLocalDescription(offer);
+              conn.send({ type: 'offer', sdp: pc.localDescription.toJSON() });
+            });
+
+            conn.on('data', async (msg) => {
+              if (!msg || typeof msg !== 'object') return;
+              if (msg.type === 'answer' && msg.sdp && state.senderRTC) {
+                await state.senderRTC.setRemoteDescription(new RTCSessionDescription(msg.sdp)).catch(() => {});
+                while (pendingIce.length > 0) {
+                  const c = pendingIce.shift();
+                  await state.senderRTC.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+                }
+              } else if (msg.type === 'ice' && msg.candidate) {
+                if (state.senderRTC && state.senderRTC.remoteDescription) {
+                  await state.senderRTC.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+                } else {
+                  pendingIce.push(msg.candidate);
+                }
+              }
+            });
+
+            conn.on('close', () => {
+              showToast('PC đã ngắt kết nối.', 'info');
               stopPhoneSession();
             });
           });
 
           peer.on('error', (err) => {
-            showToast(`Lỗi kết nối PC: ${err.type || err.message}`, 'error');
+            setPhoneDiag(`Lỗi PeerJS: ${err.type || err.message}`);
+            showToast(`Không tìm thấy phòng ${code} (${err.type || 'lỗi mạng'})`, 'error');
             stopPhoneSession();
           });
         } catch (err) {
@@ -769,9 +959,8 @@
           const newStream = await getPhoneMediaStream();
           const newVideoTrack = newStream.getVideoTracks()[0];
           const oldVideoTrack = state.phoneStream.getVideoTracks()[0];
-
-          if (state.activeCall && state.activeCall.peerConnection) {
-            const sender = state.activeCall.peerConnection.getSenders().find((s) => s.track && s.track.kind === 'video');
+          if (state.senderRTC) {
+            const sender = state.senderRTC.getSenders().find((s) => s.track && s.track.kind === 'video');
             if (sender && newVideoTrack) await sender.replaceTrack(newVideoTrack);
           }
           if (oldVideoTrack) oldVideoTrack.stop();
@@ -785,12 +974,10 @@
         }
       }
 
-      // ---------- Tabs ----------
+      // ---------- UI helpers ----------
       function switchTab(tab) {
         state.activeTab = tab;
-        ['pc', 'phone'].forEach((t) => {
-          $(`view-${t}`).classList.toggle('hidden', t !== tab);
-        });
+        ['pc', 'phone'].forEach((t) => $(`view-${t}`).classList.toggle('hidden', t !== tab));
         document.querySelectorAll('.tab-btn').forEach((btn) => {
           const active = btn.dataset.tab === tab;
           btn.className = active
@@ -799,7 +986,6 @@
         });
       }
 
-      // ---------- Visual Effects ----------
       function applyVisualEffects() {
         const { brightness, contrast, saturate, zoom } = state.filters;
         const filterStr = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%)`;
@@ -825,22 +1011,66 @@
         $('pc-grid').classList.toggle('hidden', !state.grid);
       }
 
-      // ---------- Demo Canvas Feed ----------
+      function tryPlayVideo(video) {
+        const btn = $('btn-force-play');
+        const p = video.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => btn.classList.add('hidden')).catch(() => btn.classList.remove('hidden'));
+        }
+      }
+
+      function showVideoStream(stream, mode) {
+        const video = $('pc-video');
+        const demo = $('demo-canvas');
+        const playBtn = $('btn-force-play');
+        if (stream) {
+          if (state.freeze) toggleFreeze();
+          video.muted = true;
+          video.playsInline = true;
+          video.srcObject = stream;
+          video.classList.remove('hidden');
+          demo.classList.add('hidden');
+          state.sourceMode = mode;
+
+          const updateRes = () => {
+            if (video.videoWidth > 0 && video.videoHeight > 0) {
+              $('hud-res').textContent = `${video.videoWidth}×${video.videoHeight}`;
+              $('diag-overlay').classList.add('hidden');
+            }
+          };
+          video.onloadedmetadata = () => { updateRes(); tryPlayVideo(video); };
+          video.onresize = updateRes;
+          video.oncanplay = () => tryPlayVideo(video);
+          tryPlayVideo(video);
+
+          if (mode === 'webrtc') {
+            updateGlobalStatus('webrtc', 'Đã kết nối điện thoại');
+          } else {
+            updateGlobalStatus('local', 'Đang dùng Webcam máy');
+            $('diag-overlay').classList.add('hidden');
+          }
+        } else {
+          video.srcObject = null;
+          video.classList.add('hidden');
+          playBtn.classList.add('hidden');
+          $('diag-overlay').classList.add('hidden');
+          demo.classList.remove('hidden');
+          state.sourceMode = 'demo';
+          $('hud-res').textContent = '1280×720';
+          updateGlobalStatus('demo', 'Đang chờ điện thoại');
+        }
+      }
+
       function drawDemoFrame(now) {
         if (state.sourceMode === 'demo' && !state.freeze) {
           const canvas = $('demo-canvas');
           const ctx = canvas.getContext('2d');
-          const w = canvas.width;
-          const h = canvas.height;
-          const t = now * 0.001;
+          const w = canvas.width, h = canvas.height, t = now * 0.001;
 
           const grad = ctx.createRadialGradient(
             w * (0.5 + Math.sin(t * 0.5) * 0.12),
             h * (0.45 + Math.cos(t * 0.4) * 0.08),
-            60,
-            w * 0.5,
-            h * 0.5,
-            w * 0.72
+            60, w * 0.5, h * 0.5, w * 0.72
           );
           grad.addColorStop(0, '#0f3f3a');
           grad.addColorStop(0.48, '#0b1929');
@@ -850,31 +1080,21 @@
 
           ctx.strokeStyle = 'rgba(255,255,255,0.045)';
           ctx.lineWidth = 1;
-          const step = 64;
-          const offset = (t * 16) % step;
-          for (let x = offset; x < w; x += step) {
-            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-          }
-          for (let y = offset; y < h; y += step) {
-            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-          }
+          const step = 64, offset = (t * 16) % step;
+          for (let x = offset; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+          for (let y = offset; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
           const cx = w / 2, cy = h / 2 - 16;
           ctx.save();
           ctx.translate(cx, cy);
           ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
           ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(0, 0, 118 + Math.sin(t * 2) * 5, 0, Math.PI * 2);
-          ctx.stroke();
-
+          ctx.beginPath(); ctx.arc(0, 0, 118 + Math.sin(t * 2) * 5, 0, Math.PI * 2); ctx.stroke();
           ctx.rotate(t * 0.25);
           ctx.setLineDash([12, 16]);
           ctx.strokeStyle = 'rgba(99, 102, 241, 0.45)';
           ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(0, 0, 150, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 150, 0, Math.PI * 2); ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
 
@@ -901,7 +1121,6 @@
           ctx.fillStyle = '#f4f4f5';
           ctx.font = '700 34px Inter, sans-serif';
           ctx.fillText(`MÃ PHÒNG: ${state.roomCode}`, cx, cy + 214);
-
           ctx.fillStyle = '#94a3b8';
           ctx.font = '500 18px Inter, sans-serif';
           ctx.fillText('Quét mã QR bên phải để kết nối camera điện thoại ngay lập tức', cx, cy + 248);
@@ -917,61 +1136,6 @@
         state.demoRafId = requestAnimationFrame(drawDemoFrame);
       }
 
-      // ---------- PC Video Switching ----------
-      function tryPlayVideo(video) {
-        const btn = $('btn-force-play');
-        const p = video.play();
-        if (p && typeof p.then === 'function') {
-          p.then(() => {
-            btn.classList.add('hidden');
-          }).catch(() => {
-            btn.classList.remove('hidden');
-          });
-        }
-      }
-
-      function showVideoStream(stream, mode) {
-        const video = $('pc-video');
-        const demo = $('demo-canvas');
-        const playBtn = $('btn-force-play');
-        if (stream) {
-          if (state.freeze) toggleFreeze();
-          video.muted = true;
-          video.playsInline = true;
-          video.srcObject = stream;
-          video.classList.remove('hidden');
-          demo.classList.add('hidden');
-          state.sourceMode = mode;
-
-          const updateRes = () => {
-            if (video.videoWidth > 0 && video.videoHeight > 0) {
-              $('hud-res').textContent = `${video.videoWidth}×${video.videoHeight}`;
-            }
-          };
-          video.onloadedmetadata = () => {
-            updateRes();
-            tryPlayVideo(video);
-          };
-          video.onresize = updateRes;
-          video.oncanplay = () => tryPlayVideo(video);
-          tryPlayVideo(video);
-
-          if (mode === 'webrtc') {
-            updateGlobalStatus('webrtc', 'Đã kết nối điện thoại');
-          } else {
-            updateGlobalStatus('local', 'Đang dùng Webcam máy');
-          }
-        } else {
-          video.srcObject = null;
-          video.classList.add('hidden');
-          playBtn.classList.add('hidden');
-          demo.classList.remove('hidden');
-          state.sourceMode = 'demo';
-          $('hud-res').textContent = '1280×720';
-          updateGlobalStatus('demo', 'Đang chờ điện thoại');
-        }
-      }
-
       async function toggleLocalCam() {
         if (state.localStream) {
           state.localStream.getTracks().forEach((t) => t.stop());
@@ -985,10 +1149,7 @@
           return;
         }
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-          });
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
           state.localStream = stream;
           $('btn-local-cam-label').textContent = 'Tắt Webcam';
           showVideoStream(stream, 'local');
@@ -998,11 +1159,8 @@
         }
       }
 
-      // ---------- Freeze & Snapshot ----------
       function getActiveDrawSource() {
-        if (state.sourceMode === 'demo') {
-          return { el: $('demo-canvas'), w: $('demo-canvas').width, h: $('demo-canvas').height };
-        }
+        if (state.sourceMode === 'demo') return { el: $('demo-canvas'), w: $('demo-canvas').width, h: $('demo-canvas').height };
         const v = $('pc-video');
         return { el: v, w: v.videoWidth || 1280, h: v.videoHeight || 720 };
       }
@@ -1028,8 +1186,7 @@
       function takeSnapshot() {
         const { el, w, h } = getActiveDrawSource();
         const out = document.createElement('canvas');
-        out.width = w;
-        out.height = h;
+        out.width = w; out.height = h;
         const ctx = out.getContext('2d');
         const { brightness, contrast, saturate, zoom } = state.filters;
         ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%)`;
@@ -1044,30 +1201,20 @@
         showToast('Đã tải ảnh PNG!', 'success');
       }
 
-      function setObsClean(enabled) {
-        document.body.classList.toggle('obs-clean', enabled);
-      }
-
+      function setObsClean(enabled) { document.body.classList.toggle('obs-clean', enabled); }
       function toggleFullscreen() {
         const wrapper = $('pc-stage-wrapper');
-        if (!document.fullscreenElement) {
-          wrapper.requestFullscreen?.().catch(() => setObsClean(true));
-        } else {
-          document.exitFullscreen?.();
-        }
+        if (!document.fullscreenElement) wrapper.requestFullscreen?.().catch(() => setObsClean(true));
+        else document.exitFullscreen?.();
       }
 
       // ---------- Events ----------
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-      });
+      document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 
       $('btn-force-play').addEventListener('click', () => {
         const v = $('pc-video');
         v.muted = true;
-        v.play().then(() => $('btn-force-play').classList.add('hidden')).catch(() => {
-          showToast('Không thể phát video, thử tải lại kết nối.', 'warn');
-        });
+        v.play().then(() => $('btn-force-play').classList.add('hidden')).catch(() => showToast('Không thể phát video.', 'warn'));
       });
 
       $('btn-audio-mute').addEventListener('click', () => {
@@ -1085,7 +1232,6 @@
       $('btn-local-cam').addEventListener('click', toggleLocalCam);
       $('btn-connect-send').addEventListener('click', togglePhoneConnectAndStream);
       $('btn-switch-cam').addEventListener('click', switchPhoneLens);
-
       $('btn-mirror').addEventListener('click', () => { state.mirror = !state.mirror; applyVisualEffects(); });
       $('btn-rotate').addEventListener('click', () => { state.rotate = (state.rotate + 90) % 360; applyVisualEffects(); });
       $('btn-grid').addEventListener('click', () => { state.grid = !state.grid; applyVisualEffects(); });
@@ -1094,25 +1240,18 @@
       $('btn-obs-clean').addEventListener('click', () => setObsClean(true));
       $('obs-exit-pill').addEventListener('click', () => setObsClean(false));
       $('btn-fullscreen').addEventListener('click', toggleFullscreen);
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && document.body.classList.contains('obs-clean')) setObsClean(false);
-      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('obs-clean')) setObsClean(false); });
 
       $('btn-new-room').addEventListener('click', () => {
         state.roomCode = generateRoomCode();
         startPcReceiverPeer();
         showToast(`Đã đổi mã phòng mới: ${state.roomCode}`, 'success');
       });
-
       $('btn-copy-room').addEventListener('click', () => copyText(state.roomCode, `Đã copy mã ${state.roomCode}`));
       $('btn-copy-link').addEventListener('click', () => copyText(buildJoinUrl(state.roomCode), 'Đã copy link kết nối nhanh!'));
 
       ['brightness', 'contrast', 'saturate', 'zoom'].forEach((key) => {
-        $(`filter-${key}`).addEventListener('input', (e) => {
-          state.filters[key] = Number(e.target.value);
-          applyVisualEffects();
-        });
+        $(`filter-${key}`).addEventListener('input', (e) => { state.filters[key] = Number(e.target.value); applyVisualEffects(); });
       });
 
       $('btn-reset-filters').addEventListener('click', () => {
@@ -1166,18 +1305,14 @@
       });
 
       // ---------- Init ----------
-      if (window.lucide && window.lucide.createIcons) {
-        window.lucide.createIcons();
-      }
+      if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
       applyVisualEffects();
       state.demoRafId = requestAnimationFrame(drawDemoFrame);
 
-      // Auto-detect ?join=CODE when phone scans QR
       let joinCode = '';
       try {
         joinCode = normalizeCode(new URLSearchParams(window.location.search).get('join'));
       } catch {}
-
       if (joinCode) {
         $('input-target-code').value = joinCode;
         switchTab('phone');
