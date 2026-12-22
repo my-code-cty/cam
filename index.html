@@ -114,8 +114,14 @@
         <div class="lg:col-span-8 space-y-3">
           <div id="pc-stage-wrapper"
             class="relative w-full aspect-video bg-black rounded-2xl border border-zinc-800 overflow-hidden shadow-2xl flex items-center justify-center">
-            <video id="pc-video" autoplay playsinline
+            <video id="pc-video" autoplay playsinline muted
               class="hidden w-full h-full object-contain transition-transform duration-200"></video>
+
+            <button id="btn-force-play" type="button"
+              class="hidden absolute z-20 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xl transition">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              Bấm để hiện video
+            </button>
 
             <canvas id="demo-canvas" width="1280" height="720"
               class="w-full h-full object-contain transition-transform duration-200"></canvas>
@@ -175,6 +181,11 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btn-audio-mute" type="button" title="Bật/tắt tiếng từ điện thoại"
+                class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition border border-zinc-700/60">
+                <i id="icon-audio-mute" data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+                <span id="label-audio-mute" class="hidden sm:inline">Tắt tiếng</span>
+              </button>
               <button id="btn-snapshot" type="button" title="Chụp ảnh màn hình"
                 class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition border border-zinc-700/60">
                 <i data-lucide="aperture" class="w-3.5 h-3.5"></i>
@@ -425,6 +436,16 @@
   <script>
     (() => {
       const PEER_PREFIX = 'cambridge-v1-';
+      const PEER_OPTIONS = {
+        debug: 0,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' }
+          ]
+        }
+      };
 
       const state = {
         activeTab: 'pc',
@@ -583,7 +604,7 @@
         setPcPeerStatus('amber', `Đang mở phòng ${state.roomCode}...`);
 
         try {
-          const peer = new Peer(peerId, { debug: 0 });
+          const peer = new Peer(peerId, PEER_OPTIONS);
           state.pcPeer = peer;
 
           peer.on('open', () => {
@@ -708,7 +729,7 @@
           $('btn-connect-label').textContent = 'Dừng phát';
           $('btn-connect-send').className = 'inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition shadow-lg shrink-0';
 
-          const peer = new Peer({ debug: 0 });
+          const peer = new Peer(PEER_OPTIONS);
           state.senderPeer = peer;
 
           peer.on('open', () => {
@@ -897,17 +918,44 @@
       }
 
       // ---------- PC Video Switching ----------
+      function tryPlayVideo(video) {
+        const btn = $('btn-force-play');
+        const p = video.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            btn.classList.add('hidden');
+          }).catch(() => {
+            btn.classList.remove('hidden');
+          });
+        }
+      }
+
       function showVideoStream(stream, mode) {
         const video = $('pc-video');
         const demo = $('demo-canvas');
+        const playBtn = $('btn-force-play');
         if (stream) {
+          if (state.freeze) toggleFreeze();
+          video.muted = true;
+          video.playsInline = true;
           video.srcObject = stream;
           video.classList.remove('hidden');
           demo.classList.add('hidden');
           state.sourceMode = mode;
-          video.onloadedmetadata = () => {
-            $('hud-res').textContent = `${video.videoWidth}×${video.videoHeight}`;
+
+          const updateRes = () => {
+            if (video.videoWidth > 0 && video.videoHeight > 0) {
+              $('hud-res').textContent = `${video.videoWidth}×${video.videoHeight}`;
+            }
           };
+          video.onloadedmetadata = () => {
+            updateRes();
+            tryPlayVideo(video);
+          };
+          video.onresize = updateRes;
+          video.oncanplay = () => tryPlayVideo(video);
+          tryPlayVideo(video);
+
           if (mode === 'webrtc') {
             updateGlobalStatus('webrtc', 'Đã kết nối điện thoại');
           } else {
@@ -916,6 +964,7 @@
         } else {
           video.srcObject = null;
           video.classList.add('hidden');
+          playBtn.classList.add('hidden');
           demo.classList.remove('hidden');
           state.sourceMode = 'demo';
           $('hud-res').textContent = '1280×720';
@@ -1011,6 +1060,26 @@
       // ---------- Events ----------
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      $('btn-force-play').addEventListener('click', () => {
+        const v = $('pc-video');
+        v.muted = true;
+        v.play().then(() => $('btn-force-play').classList.add('hidden')).catch(() => {
+          showToast('Không thể phát video, thử tải lại kết nối.', 'warn');
+        });
+      });
+
+      $('btn-audio-mute').addEventListener('click', () => {
+        const v = $('pc-video');
+        v.muted = !v.muted;
+        $('label-audio-mute').textContent = v.muted ? 'Tắt tiếng' : 'Đang bật tiếng';
+        const icon = $('icon-audio-mute');
+        if (icon) {
+          icon.setAttribute('data-lucide', v.muted ? 'volume-x' : 'volume-2');
+          if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+        }
+        if (!v.muted) v.play().catch(() => {});
       });
 
       $('btn-local-cam').addEventListener('click', toggleLocalCam);
