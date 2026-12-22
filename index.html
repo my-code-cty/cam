@@ -1,1 +1,2782 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trừ Ma Đất Việt — Sảnh Đợi &amp; Đấu Boss 2D</title>
+<style>
+  :root {
+    --bg: #12100c;
+    --panel: #1d1a14;
+    --panel-elev: #28231b;
+    --border: #3d3528;
+    --text: #f1ebde;
+    --muted: #b0a58e;
+    --accent: #e0b85c;
+    --vn-red: #b52d28;
+    --vn-gold: #f2cf5b;
+    --danger: #e0635a;
+    --success: #79b879;
+    --radius: 12px;
+  }
 
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: linear-gradient(90deg, #241914 0%, #1d1a14 55%, #241914 100%);
+    border: 1px solid rgba(224, 184, 92, 0.35);
+    border-radius: var(--radius);
+    padding: 11px 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .brand-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--vn-red);
+    border: 2px solid var(--vn-gold);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 14px rgba(181, 45, 40, 0.45);
+  }
+
+  .brand h1 {
+    font-size: 16.5px;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: 0.01em;
+    color: #fff3d6;
+  }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+  .view-nav {
+    display: flex;
+    gap: 4px;
+    background: #14120e;
+    border: 1px solid var(--border);
+    padding: 4px;
+    border-radius: 10px;
+  }
+
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .nav-btn.active { background: var(--accent); color: #1a150b; }
+
+  .nav-count {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--panel-elev);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+  }
+  button:hover { background: #362f24; border-color: #5a4f3b; }
+  button:active { transform: translateY(1px); }
+
+  button.primary {
+    background: var(--accent);
+    color: #1a150b;
+    border-color: var(--accent);
+  }
+  button.primary:hover { background: #ecd082; border-color: #ecd082; }
+
+  button.danger {
+    color: #f4a49a;
+    border-color: rgba(224, 99, 90, 0.45);
+    background: rgba(224, 99, 90, 0.12);
+  }
+  button.danger:hover { background: rgba(224, 99, 90, 0.24); border-color: var(--danger); }
+
+  .btn-start-boss {
+    background: linear-gradient(135deg, #c4302a 0%, #7c1816 100%);
+    border-color: var(--vn-gold);
+    color: #fff6e0;
+    font-size: 13.5px;
+    padding: 10px 18px;
+    box-shadow: 0 4px 18px rgba(196, 48, 42, 0.45);
+  }
+  .btn-start-boss:hover {
+    background: linear-gradient(135deg, #d63c35 0%, #941d1b 100%);
+  }
+
+  select, input[type="text"] {
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: #14120e;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 10px;
+    outline: none;
+  }
+  select:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+  .view-section { display: none; flex-direction: column; gap: 12px; }
+  .view-section.active { display: flex; }
+
+  /* Room Bar */
+  .room-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(135deg, #2b1e17 0%, #1a1813 100%);
+    border: 1px solid rgba(224, 184, 92, 0.4);
+    border-radius: var(--radius);
+    padding: 11px 16px;
+  }
+
+  .room-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .room-code-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a150b;
+    background: var(--accent);
+    padding: 5px 10px;
+    border-radius: 7px;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--success); box-shadow: 0 0 8px rgba(121, 184, 121, 0.8);
+  }
+
+  /* Lobby */
+  .lobby-layout {
+    display: grid;
+    grid-template-columns: 1.52fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 860px) { .lobby-layout { grid-template-columns: 1fr; } }
+
+  .lobby-stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .lobby-stage {
+    position: relative;
+    width: 100%;
+    min-height: 360px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid #120e0a;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    box-shadow: inset 0 0 65px rgba(0, 0, 0, 0.55);
+  }
+
+  .lobby-stage::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 102px;
+    background: linear-gradient(180deg, rgba(32, 24, 16, 0.92) 0%, #14100b 100%);
+    border-top: 4px solid #120e0a;
+    z-index: 1;
+  }
+
+  .lobby-stage.theme-village {
+    background: linear-gradient(180deg, #2d2118 0%, #523b28 65%, #302216 100%);
+  }
+  .lobby-stage.theme-field {
+    background: linear-gradient(180deg, #c97f3e 0%, #e6b460 52%, #7a6026 100%);
+  }
+  .lobby-stage.theme-ice {
+    background: linear-gradient(180deg, #1b3650 0%, #437294 55%, #b4d8e8 100%);
+  }
+  .lobby-stage.theme-hoian {
+    background: linear-gradient(180deg, #101730 0%, #24264f 62%, #3a2330 100%);
+  }
+
+  .lobby-decor-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 112px;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .lobby-actors {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    padding: 20px 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 6px 12px;
+  }
+
+  .lobby-actor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 132px;
+  }
+
+  .lobby-actor svg {
+    width: 126px;
+    height: 146px;
+    display: block;
+    filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+    animation: bob 3s ease-in-out infinite;
+    transform-origin: center bottom;
+  }
+  .lobby-actor:nth-child(2) svg { animation-delay: -0.7s; }
+  .lobby-actor:nth-child(3) svg { animation-delay: -1.4s; }
+  .lobby-actor:nth-child(4) svg { animation-delay: -2.1s; }
+
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(-0.8deg); }
+    50% { transform: translateY(-6px) scaleY(1.025) rotate(0.8deg); }
+  }
+
+  .role-badge {
+    font-size: 10.5px; font-weight: 700; padding: 2px 8px;
+    border-radius: 999px; background: rgba(18, 17, 13, 0.88);
+    border: 1px solid rgba(224, 184, 92, 0.55); color: var(--accent); margin-bottom: 2px;
+  }
+  .role-badge.leader { background: var(--vn-red); border-color: var(--vn-gold); color: #fff3d6; }
+
+  .nameplate {
+    margin-top: -6px; background: rgba(16, 15, 11, 0.88); color: var(--text);
+    border: 1px solid var(--border); padding: 2px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; max-width: 128px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .stage-controls {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  }
+
+  .squad-panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .squad-panel h2 {
+    margin: 0; font-size: 14.5px; color: var(--accent);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .squad-slot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel-elev); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 11px;
+  }
+  .squad-slot.empty { border-style: dashed; background: rgba(255,255,255,0.02); }
+  .slot-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .slot-name { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .slot-sub { font-size: 11.5px; color: var(--muted); }
+  .invite-row { display: flex; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+  .invite-row input { flex: 1; min-width: 0; }
+
+  /* Game View */
+  .game-wrap {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+
+  .game-hud {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .hud-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hud-pill {
+    background: #13110d; border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px;
+    font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .hud-pill strong { color: var(--accent); }
+
+  .game-canvas-box {
+    position: relative; width: 100%; border-radius: 10px; overflow: hidden;
+    border: 2px solid #0d0c09; background: #0d0c09;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+
+  #horror-canvas {
+    width: 100%; height: auto; aspect-ratio: 960 / 420;
+    display: block; touch-action: none;
+  }
+
+  .game-overlay {
+    position: absolute; inset: 0;
+    background: rgba(12, 9, 7, 0.78); backdrop-filter: blur(2px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 10px; padding: 18px;
+  }
+  .game-overlay.hidden { display: none; }
+  .game-overlay h2 { margin: 0; font-size: 26px; color: var(--vn-gold); text-shadow: 0 0 16px rgba(196,48,42,0.55); }
+  .game-overlay p { margin: 0; font-size: 13.5px; color: var(--text); max-width: 520px; line-height: 1.5; }
+
+  .touch-bar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .touch-btn { padding: 10px 16px; font-size: 13px; font-weight: 700; min-width: 96px; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #1a1410; color: var(--vn-gold);
+    border: 1px solid var(--vn-gold);
+    padding: 9px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 60;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .skill-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 2px;
+  }
+  @media (max-width: 680px) {
+    .skill-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .skill-slot {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    background: rgba(16, 15, 11, 0.92);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.1s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .skill-slot:hover { transform: translateY(-1px); }
+  .skill-slot.ready {
+    border-color: #f2cf5b;
+    box-shadow: 0 0 12px rgba(242, 207, 91, 0.28), inset 0 0 10px rgba(242, 207, 91, 0.08);
+  }
+  .skill-slot.ready .skill-status { color: #7ee081; }
+  .skill-slot.ult.ready {
+    border-color: #ff6b4a;
+    box-shadow: 0 0 16px rgba(255, 92, 56, 0.42), inset 0 0 12px rgba(242, 207, 91, 0.14);
+  }
+  .skill-slot.on-cd {
+    opacity: 0.78;
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+  }
+  .skill-slot.on-cd .skill-status { color: #f2cf5b; }
+  .skill-cd-fill {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 7, 5, 0.68);
+    transform-origin: left center;
+    pointer-events: none;
+    transition: transform 0.06s linear;
+  }
+  .skill-key {
+    position: relative;
+    z-index: 1;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 5px;
+    border-radius: 6px;
+    background: #232018;
+    border: 1px solid rgba(242, 207, 91, 0.55);
+    color: #f2cf5b;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .skill-slot.ult .skill-key {
+    background: #5b1714;
+    border-color: #ff8266;
+    color: #fff3d6;
+  }
+  .skill-meta {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+  }
+  .skill-name {
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .skill-status {
+    font-size: 10.5px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24">
+          <polygon points="12,3 14.6,9.2 21.3,9.6 16.1,14 17.8,20.6 12,17 6.2,20.6 7.9,14 2.7,9.6 9.4,9.2" fill="#f2cf5b"/>
+        </svg>
+      </div>
+      <div>
+        <h1>TRỪ MA ĐẤT VIỆT</h1>
+        <p>Tổ đội 4 người • Vượt Làng Cổ, Đồng Lúa Chín, Băng Giá Sa Pa &amp; Đêm Hội An</p>
+      </div>
+    </div>
+
+    <nav class="view-nav" aria-label="Chuyển màn hình">
+      <button class="nav-btn active" type="button" data-view="lobby">Sảnh đợi <span class="nav-count" id="nav-squad-count">2/4</span></button>
+      <button class="nav-btn" type="button" data-view="game">Game 2D</button>
+    </nav>
+  </header>
+
+  <!-- ==================== VIEW: LOBBY & SQUAD ==================== -->
+  <section class="view-section active" id="view-lobby">
+    <div class="room-bar">
+      <div class="room-info">
+        <span class="status-dot"></span>
+        <strong style="font-size:13.5px;">Phòng tổ đội:</strong>
+        <span class="room-code-pill" id="room-code-display">VN-4821</span>
+        <button id="btn-copy-room" type="button">Sao chép mã</button>
+        <button id="btn-new-room" type="button">Tạo phòng mới</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        <select id="start-biome-select" aria-label="Chọn vùng bắt đầu">
+          <option value="0">Làng Cổ Việt Nam</option>
+          <option value="1">Cánh Đồng Lúa Chín</option>
+          <option value="2">Vùng Băng Giá Sa Pa</option>
+          <option value="3">Đêm Hoa Đăng Hội An</option>
+        </select>
+        <button id="btn-start-boss" class="btn-start-boss" type="button">XUẤT TRẬN ĐẤU BOSS</button>
+      </div>
+    </div>
+
+    <div class="lobby-layout">
+      <div class="lobby-stage-card">
+        <div id="lobby-stage" class="lobby-stage theme-village">
+          <!-- Vietnamese festive banner, lanterns & flag -->
+          <svg class="lobby-decor-svg" viewBox="0 0 640 112" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+            <path d="M0 10 Q160 44 320 14 Q480 44 640 10" fill="none" stroke="#18130e" stroke-width="2.5"/>
+            <!-- Vietnamese festive pennant flags -->
+            <polygon points="80,22 102,25 89,48" fill="#c4302a"/>
+            <polygon points="150,28 172,27 162,52" fill="#f2cf5b"/>
+            <polygon points="225,22 248,20 238,44" fill="#2d7a5e"/>
+            <polygon points="392,20 415,22 402,44" fill="#2d7a5e"/>
+            <polygon points="468,27 490,28 478,52" fill="#f2cf5b"/>
+            <polygon points="538,25 560,22 551,48" fill="#c4302a"/>
+            <!-- Hanging Hoi An Lanterns -->
+            <line x1="120" y1="26" x2="120" y2="48" stroke="#18130e" stroke-width="2"/>
+            <ellipse cx="120" cy="60" rx="14" ry="18" fill="#c4302a" stroke="#1a120d" stroke-width="2"/>
+            <rect x="114" y="42" width="12" height="5" fill="#f2cf5b"/>
+            <line x1="520" y1="26" x2="520" y2="48" stroke="#18130e" stroke-width="2"/>
+            <ellipse cx="520" cy="60" rx="14" ry="18" fill="#c4302a" stroke="#1a120d" stroke-width="2"/>
+            <rect x="514" y="42" width="12" height="5" fill="#f2cf5b"/>
+            <!-- Center Vietnam Flag Emblem -->
+            <rect x="294" y="14" width="52" height="34" rx="3" fill="#c4302a" stroke="#f2cf5b" stroke-width="1.6"/>
+            <polygon points="320,20 323,28.5 332,28.5 324.8,33.5 327.5,42 320,36.8 312.5,42 315.2,33.5 308,28.5 317,28.5" fill="#f2cf5b"/>
+          </svg>
+          <div id="lobby-actors" class="lobby-actors"></div>
+        </div>
+        <div class="stage-controls">
+          <span style="font-size:12.5px; color:var(--muted);">Vượt mỗi Boss sẽ <strong>tự động chuyển cảnh</strong> sang vùng đất mới của Việt Nam!</span>
+          <span style="font-size:12px; color:var(--vn-gold); font-weight:700;">Cờ Đỏ Sao Vàng • Nón Lá • Đèn Lồng Hội An</span>
+        </div>
+      </div>
+
+      <div class="squad-panel">
+        <h2>
+          <span>Tổ đội của bạn</span>
+          <span id="squad-count-label" style="font-size:12.5px; color:var(--muted);">2 / 4 thành viên</span>
+        </h2>
+        <div id="squad-slots" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div class="invite-row">
+          <input type="text" id="input-invite-name" placeholder="Tên đồng đội để mời..." maxlength="20">
+          <button id="btn-invite-add" class="primary" type="button">Mời</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btn-fill-squad" type="button" style="flex:1;">Lấp đầy đội (4 người)</button>
+          <button id="btn-clear-squad" type="button">Giải tán phụ</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW: GAME 2D ==================== -->
+  <section class="view-section" id="view-game">
+    <div class="game-wrap">
+      <div class="game-hud">
+        <div class="hud-stats">
+          <div class="hud-pill">Vùng: <strong id="hud-biome">Làng Cổ</strong></div>
+          <div class="hud-pill">HP: <strong id="hud-hp">100/100</strong></div>
+          <div class="hud-pill">Tổ đội: <strong id="hud-squad-alive">2/2</strong></div>
+          <div class="hud-pill">Đã hạ: <strong id="hud-kills">0</strong></div>
+          <div class="hud-pill">Kỷ lục: <strong id="hud-best">0</strong></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btn-game-mute" type="button">Âm thanh: Bật</button>
+          <button id="btn-game-back" type="button">Về Sảnh đợi</button>
+        </div>
+      </div>
+
+      <div class="game-canvas-box">
+        <canvas id="horror-canvas" width="960" height="420"></canvas>
+        <div class="game-overlay" id="game-overlay">
+          <h2 id="game-overlay-title">TRỪ MA ĐẤT VIỆT</h2>
+          <p id="game-overlay-desc">
+            Nhảy lên <strong>bậc gỗ / cầu tre / tảng băng</strong> để né chiêu &amp; nhặt <strong>Nón Lá Vàng (+HP)</strong>! Dùng <strong>Space/↑/W</strong> nhảy, <strong>↓/S</strong> tụt khỏi bậc, <strong>Shift/K</strong> lướt bất tử, <strong>J/F/Click</strong> bắn trả &amp; phản đòn <strong>Cầu Hư Không</strong>.
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
+            <button id="btn-game-play" class="btn-start-boss" type="button">XUẤT TRẬN</button>
+            <button id="btn-game-lobby-ov" type="button">Về sảnh</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="touch-bar" style="margin-bottom:4px;">
+        <span style="font-size:12.5px; color:var(--muted);"><strong>Space / W</strong>: Nhảy bậc &nbsp;·&nbsp; <strong>↓ / S</strong>: Xuống bậc &nbsp;·&nbsp; <strong>Q / E</strong>: Tuyệt chiêu anime</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btn-touch-drop" class="touch-btn" type="button">Xuống bậc</button>
+          <button id="btn-touch-jump" class="touch-btn" type="button">Nhảy</button>
+        </div>
+      </div>
+      <div class="skill-bar" id="skill-bar" aria-label="Thanh tuyệt chiêu">
+        <button id="btn-touch-attack" class="skill-slot ready" type="button">
+          <div class="skill-cd-fill" id="cd-fill-attack" style="transform:scaleX(0)"></div>
+          <span class="skill-key">J</span>
+          <span class="skill-meta">
+            <span class="skill-name">Bùa Kim Quang</span>
+            <span class="skill-status" id="cd-text-attack">Sẵn sàng</span>
+          </span>
+        </button>
+        <button id="btn-touch-dash" class="skill-slot ready" type="button">
+          <div class="skill-cd-fill" id="cd-fill-dash" style="transform:scaleX(0)"></div>
+          <span class="skill-key">Shift</span>
+          <span class="skill-meta">
+            <span class="skill-name">Lướt Ảnh</span>
+            <span class="skill-status" id="cd-text-dash">Sẵn sàng</span>
+          </span>
+        </button>
+        <button id="btn-touch-q" class="skill-slot ready" type="button">
+          <div class="skill-cd-fill" id="cd-fill-q" style="transform:scaleX(0)"></div>
+          <span class="skill-key">Q</span>
+          <span class="skill-meta">
+            <span class="skill-name">Trảm Nguyệt Kiếm</span>
+            <span class="skill-status" id="cd-text-q">Sẵn sàng</span>
+          </span>
+        </button>
+        <button id="btn-touch-e" class="skill-slot ult ready" type="button">
+          <div class="skill-cd-fill" id="cd-fill-e" style="transform:scaleX(0)"></div>
+          <span class="skill-key">E</span>
+          <span class="skill-meta">
+            <span class="skill-name">Rồng Lửa Lạc Hồng</span>
+            <span class="skill-status" id="cd-text-e">Sẵn sàng</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const BEST_KEY = "tru_ma_dat_viet_best_v1";
+  const MAX_SQUAD = 4;
+
+  // 4 distinct Vietnamese scenic biomes!
+  const BIOMES = [
+    { id: "village", name: "Làng Cổ Việt Nam", short: "Làng Cổ", skyTop: "#241914", skyBot: "#4b3526", floorTop: "#2b2016", floorBot: "#120c08", platStyle: "wood" },
+    { id: "field",   name: "Cánh Đồng Lúa Chín", short: "Đồng Lúa", skyTop: "#b85f2c", skyBot: "#f2c66d", floorTop: "#6d581c", floorBot: "#2c2208", platStyle: "bamboo" },
+    { id: "ice",     name: "Vùng Băng Giá Sa Pa", short: "Sa Pa Băng", skyTop: "#13293d", skyBot: "#6aa4c4", floorTop: "#89bdd4", floorBot: "#2d536b", platStyle: "ice" },
+    { id: "hoian",   name: "Đêm Hoa Đăng Hội An", short: "Đêm Hội An", skyTop: "#0e152b", skyBot: "#322238", floorTop: "#172038", floorBot: "#080c18", platStyle: "dock" }
+  ];
+
+  const MEMBER_TEMPLATES = [
+    { name: "Bạn (Đội trưởng)", hairStyle: "spiky-crown", hairColor: "#1d1d20", hairHighlight: "#4d4d54", skinColor: "#d3d6d9", shirtColor: "#48494c", shirtAccent: "#c4302a", eyeStyle: "shocked-wide", role: "leader", nonLa: true },
+    { name: "Minh Rối", hairStyle: "boy-short-messy", hairColor: "#2f2421", hairHighlight: "#614e47", skinColor: "#dcd5ce", shirtColor: "#3e4650", shirtAccent: "#f2cf5b", eyeStyle: "sleepy", role: "dps", nonLa: false },
+    { name: "Hải 7/3", hairStyle: "boy-side-part", hairColor: "#2a2b33", hairHighlight: "#595c6b", skinColor: "#e6dcd5", shirtColor: "#4d6148", shirtAccent: "#c4302a", eyeStyle: "determined", role: "support", nonLa: true },
+    { name: "Kiên Mullet", hairStyle: "boy-mullet", hairColor: "#3b3c47", hairHighlight: "#62667a", skinColor: "#c9ced1", shirtColor: "#613a38", shirtAccent: "#f2cf5b", eyeStyle: "shocked-wide", role: "dps", nonLa: false }
+  ];
+
+  const EXTRA_NAMES = ["Long Nấm", "Khoa Dựng", "Tùng Đêm", "Bảo Tre", "Nam Lúa", "An Lặng"];
+  const EXTRA_HAIRS = ["boy-bowl", "boy-spiky-up", "boy-short-messy", "boy-side-part", "boy-mullet", "spiky-crown"];
+  const EXTRA_SHIRTS = ["#495248", "#3e4650", "#5e4b3c", "#4c3e52", "#613532", "#48494c"];
+
+  let roomCode = "VN-" + String(Math.floor(1000 + Math.random() * 9000));
+  let selectedBiomeIdx = 0;
+  let currentView = "lobby";
+  let squad = [
+    { id: "p_leader", ...MEMBER_TEMPLATES[0], ready: true },
+    { id: "p_ally_1", ...MEMBER_TEMPLATES[1], ready: true }
+  ];
+
+  let bestScore = 0;
+  try { bestScore = Number(localStorage.getItem(BEST_KEY)) || 0; } catch (e) {}
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  function showToast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2300);
+  }
+
+  function esc(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function buildCharSvgInner(cfg, uid) {
+    const hc = cfg.hairColor || "#1d1d20";
+    const hh = cfg.hairHighlight || "#494950";
+    const skin = cfg.skinColor || "#cfd3d6";
+    const shirt = cfg.shirtColor || "#48494c";
+    const accent = cfg.shirtAccent || "#c4302a";
+    const sc = "#121213";
+    const sa = `stroke="${sc}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`;
+
+    let hairBack = "", hairFront = "";
+    if (cfg.hairStyle === "boy-short-messy") {
+      hairBack = `<path d="M124 190 L110 174 L122 156 L108 130 L128 116 L126 90 L152 98 L168 74 L190 88 L214 70 L226 90 L254 78 L256 102 L282 98 L274 124 L292 138 L276 160 L288 176 L274 190 Z" fill="${hc}" ${sa}/>`;
+      hairFront = `<path d="M124 176 L128 122 Q200 78 272 122 L276 176 L264 152 L254 166 L244 136 L228 158 L216 130 L198 158 L182 132 L166 156 L152 136 L140 162 L132 150 Z" fill="${hc}" ${sa}/>`;
+    } else if (cfg.hairStyle === "boy-side-part") {
+      hairBack = `<path d="M122 188 C110 130, 134 78, 202 76 C268 78, 292 128, 278 188 L270 198 L130 198 Z" fill="${hc}" ${sa}/>`;
+      hairFront = `<path d="M124 174 L126 122 Q196 76 274 122 L276 174 L264 154 Q236 128 190 120 Q158 126 134 156 Z" fill="${hc}" ${sa}/><path d="M188 94 Q224 102 252 130" fill="none" stroke="${hh}" stroke-width="2.6"/>`;
+    } else if (cfg.hairStyle === "boy-bowl") {
+      hairBack = `<path d="M118 186 C114 110, 146 76, 200 76 C254 76, 286 110, 282 186 L274 188 L126 188 Z" fill="${hc}" ${sa}/>`;
+      hairFront = `<path d="M122 152 Q128 84 200 80 Q272 84 278 152 Q240 144 200 144 Q160 144 122 152 Z" fill="${hc}" ${sa}/>`;
+    } else if (cfg.hairStyle === "boy-spiky-up") {
+      hairBack = `<path d="M126 188 L116 150 L102 118 L128 116 L124 78 L154 96 L168 48 L192 84 L214 44 L228 84 L256 58 L258 98 L288 86 L274 124 L294 140 L274 188 Z" fill="${hc}" ${sa}/>`;
+      hairFront = `<path d="M126 164 L134 118 Q200 90 266 118 L274 164 L262 136 L246 118 L224 128 L208 112 L190 128 L170 112 L154 128 L138 136 Z" fill="${hc}" ${sa}/>`;
+    } else if (cfg.hairStyle === "boy-mullet") {
+      hairBack = `<path d="M122 178 C114 118, 138 78, 200 78 C262 78, 286 118, 278 178 L292 224 L274 218 L272 246 L252 232 L242 252 L158 252 L148 232 L128 246 L126 218 L108 224 Z" fill="${hc}" ${sa}/>`;
+      hairFront = `<path d="M124 172 L128 118 Q200 78 272 118 L276 172 L264 142 L252 150 L236 128 L218 148 L200 126 L182 148 L164 128 L148 150 L136 142 Z" fill="${hc}" ${sa}/>`;
+    } else {
+      hairBack = `<path d="M120 194 L96 184 L112 162 L84 134 L118 118 L106 82 L144 92 L152 54 L182 82 L200 42 L218 82 L248 54 L256 92 L294 82 L282 118 L316 134 L288 162 L304 184 L280 194 L274 218 L126 218 Z" fill="${hc}" ${sa}/>`;
+      hairFront = `<path d="M124 166 L132 120 Q200 72 268 120 L276 166 L256 142 L242 152 L226 138 L212 150 L200 136 L186 150 L172 138 L156 152 L142 142 Z" fill="${hc}" ${sa}/>`;
+    }
+
+    let eyes = "";
+    if (cfg.eyeStyle === "sleepy") {
+      eyes = `<clipPath id="${uid}cL"><rect x="145" y="174" width="52" height="30"/></clipPath><clipPath id="${uid}cR"><rect x="203" y="174" width="52" height="30"/></clipPath><circle cx="171" cy="176" r="24" fill="#f3f4f2" ${sa} clip-path="url(#${uid}cL)"/><circle cx="229" cy="176" r="24" fill="#f3f4f2" ${sa} clip-path="url(#${uid}cR)"/><circle cx="171" cy="182" r="4" fill="${sc}"/><circle cx="229" cy="182" r="4" fill="${sc}"/><path d="M146 174 L196 174 M204 174 L254 174" ${sa}/>`;
+    } else if (cfg.eyeStyle === "determined") {
+      eyes = `<circle cx="171" cy="176" r="24" fill="#f3f4f2" ${sa}/><circle cx="229" cy="176" r="24" fill="#f3f4f2" ${sa}/><circle cx="175" cy="176" r="4.5" fill="${sc}"/><circle cx="233" cy="176" r="4.5" fill="${sc}"/><path d="M146 148 L194 160 M254 148 L206 160" stroke="${sc}" stroke-width="4.5" stroke-linecap="round"/>`;
+    } else {
+      eyes = `<circle cx="171" cy="176" r="25" fill="#f3f4f2" ${sa}/><circle cx="229" cy="176" r="25" fill="#f3f4f2" ${sa}/><circle cx="171" cy="176" r="3" fill="${sc}"/><circle cx="229" cy="176" r="3" fill="${sc}"/><path d="M150 202 Q171 212 192 202 M208 202 Q229 212 250 202" fill="none" stroke="${sc}" stroke-width="1.8" opacity="0.7"/>`;
+    }
+
+    // Iconic Vietnamese Nón Lá hat (for leader / selected allies!)
+    const nonLaMarkup = cfg.nonLa ? `
+      <g>
+        <path d="M84 114 L200 32 L316 114 Q200 132 84 114 Z" fill="#e5c887" stroke="${sc}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M118 118 L200 36 L282 118" fill="none" stroke="#c09b52" stroke-width="2.5"/>
+        <path d="M156 123 L200 36 L244 123" fill="none" stroke="#c09b52" stroke-width="2.2"/>
+        <path d="M112 96 Q200 112 288 96" fill="none" stroke="#b52d28" stroke-width="3.5" opacity="0.8"/>
+      </g>
+    ` : "";
+
+    return `
+      <rect x="169" y="330" width="27" height="58" rx="3" fill="#1c1c1e" ${sa}/>
+      <rect x="172" y="382" width="21" height="22" rx="2" fill="#c5c8cb" stroke="${sc}" stroke-width="3"/>
+      <ellipse cx="182" cy="408" rx="16" ry="8.5" fill="#1a1918" stroke="${sc}" stroke-width="3"/>
+      <rect x="204" y="330" width="27" height="58" rx="3" fill="#1c1c1e" ${sa}/>
+      <rect x="207" y="382" width="21" height="22" rx="2" fill="#c5c8cb" stroke="${sc}" stroke-width="3"/>
+      <ellipse cx="218" cy="408" rx="16" ry="8.5" fill="#1a1918" stroke="${sc}" stroke-width="3"/>
+      <path d="M158 242 C142 254, 134 292, 136 330 L161 330 C161 296, 162 270, 168 248 Z" fill="${shirt}" ${sa}/>
+      <circle cx="148" cy="336" r="11.5" fill="${skin}" ${sa}/>
+      <path d="M242 242 C258 254, 266 292, 264 330 L239 330 C239 296, 238 270, 232 248 Z" fill="${shirt}" ${sa}/>
+      <circle cx="252" cy="336" r="11.5" fill="${skin}" ${sa}/>
+      <path d="M158 238 L242 238 C248 268, 250 306, 248 342 L152 342 C150 306, 152 268, 158 238 Z" fill="${shirt}" ${sa}/>
+      <!-- Small Vietnamese star badge on chest for leader -->
+      ${cfg.role === "leader"
+        ? `<rect x="212" y="254" width="20" height="14" rx="2" fill="#c4302a" stroke="#f2cf5b" stroke-width="1.2"/><polygon points="222,256.5 223.2,260 226.8,260 223.8,262 225,265.5 222,263.3 219,265.5 220.2,262 217.2,260 220.8,260" fill="#f2cf5b"/>`
+        : ""}
+      <circle cx="200" cy="272" r="3.4" fill="${accent}"/>
+      <circle cx="200" cy="296" r="3.4" fill="${accent}"/>
+      <circle cx="200" cy="320" r="3.4" fill="${accent}"/>
+      ${hairBack}
+      <ellipse cx="200" cy="176" rx="74" ry="71" fill="${skin}" ${sa}/>
+      ${eyes}
+      <ellipse cx="200" cy="204" rx="2.6" ry="3.2" fill="${sc}"/>
+      <ellipse cx="200" cy="222" rx="7.2" ry="9.8" fill="#18181a" stroke="${sc}" stroke-width="2.6"/>
+      ${hairFront}
+      ${nonLaMarkup}
+    `;
+  }
+
+  function makeCharImage(cfg, uid) {
+    return new Promise((resolve) => {
+      const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" width="400" height="460">${buildCharSvgInner(cfg, uid)}</svg>`;
+      const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    });
+  }
+
+  // ==================== LOBBY ====================
+  function renderLobby() {
+    $("#room-code-display").textContent = roomCode;
+    $("#nav-squad-count").textContent = `${squad.length}/${MAX_SQUAD}`;
+    $("#squad-count-label").textContent = `${squad.length} / ${MAX_SQUAD} thành viên`;
+    const b = BIOMES[selectedBiomeIdx];
+    $("#lobby-stage").className = `lobby-stage theme-${b.id}`;
+    $("#start-biome-select").value = String(selectedBiomeIdx);
+
+    $("#lobby-actors").innerHTML = squad.map((m, idx) => {
+      const isLeader = m.role === "leader";
+      return `
+        <div class="lobby-actor">
+          <span class="role-badge${isLeader ? " leader" : ""}">${isLeader ? "Đội trưởng" : "Đồng đội"}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" aria-label="${esc(m.name)}">
+            ${buildCharSvgInner(m, `lob_${idx}_`)}
+          </svg>
+          <span class="nameplate">${esc(m.name)}</span>
+        </div>
+      `;
+    }).join("");
+
+    const slots = [];
+    for (let i = 0; i < MAX_SQUAD; i++) {
+      const m = squad[i];
+      if (m) {
+        const isLeader = m.role === "leader";
+        slots.push(`
+          <div class="squad-slot">
+            <div class="slot-left">
+              <div class="slot-name"><span class="status-dot"></span>${esc(m.name)}</div>
+              <div class="slot-sub">${isLeader ? "Nón lá & Huy hiệu đỏ • Bạn điều khiển" : "AI yểm trợ • Tự nhảy bậc & bắn Boss"}</div>
+            </div>
+            ${isLeader ? `<span class="role-badge leader">Leader</span>` : `<button type="button" class="danger" data-kick="${esc(m.id)}" style="padding:5px 9px; font-size:12px;">Đuổi</button>`}
+          </div>
+        `);
+      } else {
+        slots.push(`
+          <div class="squad-slot empty">
+            <div class="slot-left">
+              <div class="slot-name" style="color:var(--muted);">Vị trí trống #${i + 1}</div>
+              <div class="slot-sub">Mời thêm anh em vào tổ đội</div>
+            </div>
+            <button type="button" data-quick-add="1" style="padding:5px 9px; font-size:12px;">+ Thêm</button>
+          </div>
+        `);
+      }
+    }
+    $("#squad-slots").innerHTML = slots.join("");
+  }
+
+  function addMember(customName) {
+    if (squad.length >= MAX_SQUAD) { showToast("Tổ đội đã đầy (tối đa 4 người)"); return; }
+    const idx = squad.length;
+    if (!customName && idx < MEMBER_TEMPLATES.length) {
+      const tpl = MEMBER_TEMPLATES[idx];
+      squad.push({ id: "p_" + Date.now() + "_" + idx, ...tpl, ready: true });
+      renderLobby(); showToast(`${tpl.name} đã vào tổ đội!`); return;
+    }
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const name = customName || pick(EXTRA_NAMES);
+    squad.push({
+      id: "p_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+      name, hairStyle: pick(EXTRA_HAIRS), hairColor: "#262326", hairHighlight: "#575259",
+      skinColor: "#d6d8db", shirtColor: pick(EXTRA_SHIRTS), shirtAccent: "#f2cf5b",
+      eyeStyle: pick(["shocked-wide", "sleepy", "determined"]), role: "dps", nonLa: Math.random() > 0.5, ready: true
+    });
+    renderLobby(); showToast(`${name} đã vào tổ đội!`);
+  }
+
+  // ==================== 2D GAME ENGINE WITH BIOMES & PLATFORMS ====================
+  let gameRaf = null;
+  let gameRunning = false;
+  let gameMuted = false;
+  let audioCtx = null;
+  const spriteCache = new Map();
+
+  // Ambient weather particles (dust / snowflakes / fireflies / flower petals)
+  const ambientParts = Array.from({ length: 42 }, () => ({
+    x: Math.random() * 960,
+    y: Math.random() * 360,
+    r: 1.4 + Math.random() * 2.8,
+    spdX: 22 + Math.random() * 52,
+    spdY: 16 + Math.random() * 36,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const game = {
+    groundY: 356,
+    scrollX: 0,
+    runSpeed: 300,
+    time: 0,
+    hitstop: 0,
+    biomeIdx: 0,
+    bannerText: "",
+    bannerTimer: 0,
+    px: 245,
+    py: 356,
+    vy: 0,
+    onGround: true,
+    wasOnGround: true,
+    dropTimer: 0,
+    scaleX: 1,
+    scaleY: 1,
+    shootRecoil: 0,
+    hp: 100,
+    maxHp: 100,
+    invuln: 0,
+    dashTimer: 0,
+    dashCd: 0,
+    afterimages: [],
+    shootTimer: 0,
+    shootCd: 0,
+    qCd: 0,
+    qMaxCd: 4.5,
+    eCd: 0,
+    eMaxCd: 9.0,
+    dashMaxCd: 0.82,
+    attackMaxCd: 0.24,
+    slashWaves: [],
+    dragonBeam: null,
+    cutIn: null,
+    speedLinesTimer: 0,
+    parryRing: 0,
+    kills: 0,
+    bossLevel: 1,
+    allies: [],
+    platforms: [], // { x, y, w, hasItem }
+    platSpawnX: 520,
+    boss: {
+      x: 785, y: 215, hp: 220, maxHp: 220, displayHp: 220,
+      hitFlash: 0, castCd: 1.4, telegraph: null, bob: 0,
+      lastSkillLabel: "", labelTimer: 0, recoil: 0
+    },
+    projectiles: [],
+    laser: null,
+    shockwaves: [],
+    particles: [],
+    floatTexts: [],
+    dustTimer: 0,
+    flicker: 0,
+    shake: 0,
+    lastTime: 0
+  };
+
+  function ensureAudio() {
+    if (gameMuted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function playSfx(type) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    if (type === "jump") {
+      osc.type = "triangle"; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(390, now + 0.12);
+      gain.gain.setValueAtTime(0.07, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.start(now); osc.stop(now + 0.14);
+    } else if (type === "shoot") {
+      osc.type = "triangle"; osc.frequency.setValueAtTime(480, now); osc.frequency.exponentialRampToValueAtTime(210, now + 0.09);
+      gain.gain.setValueAtTime(0.06, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.start(now); osc.stop(now + 0.1);
+    } else if (type === "parry") {
+      osc.type = "sine"; osc.frequency.setValueAtTime(580, now); osc.frequency.exponentialRampToValueAtTime(1320, now + 0.18);
+      gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now); osc.stop(now + 0.22);
+    } else if (type === "heal") {
+      osc.type = "sine"; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(920, now + 0.18);
+      gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now); osc.stop(now + 0.22);
+    } else if (type === "bossCast") {
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(290, now); osc.frequency.exponentialRampToValueAtTime(95, now + 0.2);
+      gain.gain.setValueAtTime(0.07, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now); osc.stop(now + 0.22);
+    } else if (type === "laser") {
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(95, now); osc.frequency.linearRampToValueAtTime(62, now + 0.55);
+      gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+      osc.start(now); osc.stop(now + 0.58);
+    } else if (type === "hitBoss") {
+      osc.type = "square"; osc.frequency.setValueAtTime(210, now); osc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
+      gain.gain.setValueAtTime(0.045, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now); osc.stop(now + 0.09);
+    } else if (type === "kill") {
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(36, now + 0.48);
+      gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      osc.start(now); osc.stop(now + 0.5);
+    } else if (type === "hurt") {
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(120, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.25);
+      gain.gain.setValueAtTime(0.13, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+      osc.start(now); osc.stop(now + 0.27);
+    } else if (type === "dash") {
+      osc.type = "sine"; osc.frequency.setValueAtTime(280, now); osc.frequency.exponentialRampToValueAtTime(80, now + 0.14);
+      gain.gain.setValueAtTime(0.07, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now); osc.stop(now + 0.16);
+    }
+  }
+
+  async function preloadSquadSprites() {
+    for (let i = 0; i < squad.length; i++) {
+      const m = squad[i];
+      const img = await makeCharImage(m, `spr_${m.id}_`);
+      if (img) spriteCache.set(m.id, img);
+    }
+    if (!gameRunning) drawGameScene();
+  }
+
+  function stopGameLoop() {
+    gameRunning = false;
+    if (gameRaf) { cancelAnimationFrame(gameRaf); gameRaf = null; }
+  }
+
+  function addFloatText(x, y, text, color, size = 16) {
+    game.floatTexts.push({ x, y, text, color, size, vy: -58, life: 0.78, maxLife: 0.78 });
+  }
+
+  function addShockwave(x, y, color, maxR = 68, lw = 5) {
+    game.shockwaves.push({ x, y, r: 8, maxR, color, lw, life: 0.34, maxLife: 0.34 });
+  }
+
+  function spawnParticles(x, y, color, count = 10, spdMax = 220, grav = 380) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 45 + Math.random() * spdMax;
+      game.particles.push({
+        x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 35,
+        life: 0.25 + Math.random() * 0.35, maxLife: 0.6, color, r: 2.2 + Math.random() * 4.2, grav
+      });
+    }
+  }
+
+  function seedInitialPlatforms() {
+    game.platforms = [
+      { x: 420, y: 262, w: 148, hasItem: true },
+      { x: 700, y: 196, w: 132, hasItem: false },
+      { x: 960, y: 266, w: 160, hasItem: true }
+    ];
+  }
+
+  function setupBoss(lvl) {
+    const squadScale = 1 + (squad.length - 1) * 0.35;
+    const maxHp = Math.round((240 + (lvl - 1) * 95) * squadScale);
+    game.boss = {
+      x: 785, y: 215, hp: maxHp, maxHp, displayHp: maxHp,
+      hitFlash: 0, castCd: Math.max(0.8, 1.45 - lvl * 0.08),
+      telegraph: null, bob: 0, lastSkillLabel: "", labelTimer: 0, recoil: 0
+    };
+    game.laser = null;
+  }
+
+  function startGame() {
+    stopGameLoop();
+    ensureAudio();
+    game.biomeIdx = Number($("#start-biome-select").value) || 0;
+    game.scrollX = 0;
+    game.time = 0;
+    game.hitstop = 0;
+    game.px = 245;
+    game.py = game.groundY;
+    game.vy = 0;
+    game.onGround = true;
+    game.wasOnGround = true;
+    game.dropTimer = 0;
+    game.scaleX = 1;
+    game.scaleY = 1;
+    game.shootRecoil = 0;
+    game.hp = 100;
+    game.maxHp = 100;
+    game.invuln = 0;
+    game.dashTimer = 0;
+    game.dashCd = 0;
+    game.afterimages = [];
+    game.shootTimer = 0;
+    game.shootCd = 0;
+    game.qCd = 0;
+    game.eCd = 0;
+    game.slashWaves = [];
+    game.dragonBeam = null;
+    game.cutIn = null;
+    game.speedLinesTimer = 0;
+    game.parryRing = 0;
+    game.kills = 0;
+    game.bossLevel = 1;
+    game.projectiles = [];
+    game.shockwaves = [];
+    game.particles = [];
+    game.floatTexts = [];
+    game.flicker = 0;
+    game.shake = 0;
+    seedInitialPlatforms();
+
+    game.bannerText = BIOMES[game.biomeIdx].name.toUpperCase();
+    game.bannerTimer = 2.2;
+
+    const offsets = [170, 112, 58];
+    game.allies = squad.slice(1).map((m, i) => ({
+      id: m.id, name: m.name, x: offsets[i] || 90, y: game.groundY,
+      vy: 0, onGround: true, hp: 85, maxHp: 85, alive: true, invuln: 0,
+      shootCd: 0.9 + i * 0.4, seed: i * 1.9
+    }));
+
+    setupBoss(1);
+    preloadSquadSprites();
+    game.lastTime = performance.now();
+    gameRunning = true;
+    $("#game-overlay").classList.add("hidden");
+    updateGameHud();
+    gameRaf = requestAnimationFrame(gameLoop);
+  }
+
+  function triggerGameOver() {
+    stopGameLoop();
+    playSfx("hurt");
+    if (game.kills > bestScore) {
+      bestScore = game.kills;
+      try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch (e) {}
+    }
+    updateGameHud();
+    $("#game-overlay-title").textContent = "ĐỘI TRƯỞNG ĐÃ NGÃ XUỐNG!";
+    $("#game-overlay-desc").textContent = `Tổ đội đã hạ ${game.kills} Yêu Ma Cung Thủ (dừng tại ${BIOMES[game.biomeIdx].name}). Kỷ lục: ${bestScore} Boss.`;
+    $("#btn-game-play").textContent = "CHƠI LẠI";
+    $("#game-overlay").classList.remove("hidden");
+  }
+
+  function updateGameHud() {
+    const aliveAllies = game.allies.filter((a) => a.alive).length;
+    $("#hud-biome").textContent = BIOMES[game.biomeIdx].short;
+    $("#hud-hp").textContent = `${Math.max(0, Math.round(game.hp))}/${game.maxHp}`;
+    $("#hud-squad-alive").textContent = `${1 + aliveAllies}/${squad.length}`;
+    $("#hud-kills").textContent = game.kills;
+    $("#hud-best").textContent = bestScore;
+    updateSkillBar();
+  }
+
+  function updateSkillBar() {
+    const items = [
+      { id: "attack", btn: "#btn-touch-attack", cd: game.shootCd, max: game.attackMaxCd },
+      { id: "dash", btn: "#btn-touch-dash", cd: game.dashCd, max: game.dashMaxCd },
+      { id: "q", btn: "#btn-touch-q", cd: game.qCd, max: game.qMaxCd },
+      { id: "e", btn: "#btn-touch-e", cd: game.eCd, max: game.eMaxCd }
+    ];
+    items.forEach((it) => {
+      const btn = $(it.btn);
+      const fill = $(`#cd-fill-${it.id}`);
+      const txt = $(`#cd-text-${it.id}`);
+      if (!btn || !fill || !txt) return;
+      const ready = it.cd <= 0.01;
+      btn.classList.toggle("ready", ready);
+      btn.classList.toggle("on-cd", !ready);
+      const ratio = ready ? 0 : Math.min(1, it.cd / it.max);
+      fill.style.transform = `scaleX(${ratio.toFixed(3)})`;
+      txt.textContent = ready ? "Sẵn sàng" : `${it.cd.toFixed(1)}s`;
+    });
+  }
+
+  function doJump() {
+    if (!gameRunning || !game.onGround) return;
+    game.vy = -650;
+    game.onGround = false;
+    game.scaleX = 0.78;
+    game.scaleY = 1.26;
+    addShockwave(game.px, game.py, "rgba(235, 220, 180, 0.65)", 34, 3);
+    spawnParticles(game.px, game.py, "rgba(235, 220, 180, 0.78)", 8, 125, 260);
+    playSfx("jump");
+  }
+
+  function doDrop() {
+    if (!gameRunning || game.py >= game.groundY - 4) return;
+    game.dropTimer = 0.25;
+    game.onGround = false;
+    game.vy = Math.max(game.vy, 180);
+    game.scaleX = 0.86;
+    game.scaleY = 1.16;
+  }
+
+  function doDash() {
+    if (!gameRunning || game.dashCd > 0) return;
+    game.dashTimer = 0.24;
+    game.dashCd = 0.82;
+    game.invuln = Math.max(game.invuln, 0.32);
+    game.scaleX = 1.22;
+    game.scaleY = 0.84;
+    addShockwave(game.px, game.py - 46, "#f2cf5b", 58, 4.5);
+    spawnParticles(game.px, game.py - 42, "#ffe3a3", 12, 200, 120);
+    playSfx("dash");
+  }
+
+  function doAttack() {
+    if (!gameRunning || game.shootCd > 0) return;
+    game.shootTimer = 0.2;
+    game.shootCd = 0.24;
+    game.parryRing = 0.22;
+    game.shootRecoil = 11;
+    game.scaleX = 0.9;
+    game.scaleY = 1.09;
+
+    let parried = false;
+    for (let i = game.projectiles.length - 1; i >= 0; i--) {
+      const p = game.projectiles[i];
+      if (p.owner === "boss" && p.kind === "orb") {
+        const d = Math.hypot(p.x - (game.px + 30), p.y - (game.py - 48));
+        if (d < 98) {
+          p.owner = "player";
+          p.vx = 720;
+          p.vy = ((game.boss.y - p.y) / Math.max(120, game.boss.x - p.x)) * 720;
+          p.dmg = 72;
+          p.color = "#f2cf5b";
+          p.trail = [];
+          game.hitstop = 0.065;
+          game.shake = 10;
+          addShockwave(p.x, p.y, "#f2cf5b", 95, 7);
+          spawnParticles(p.x, p.y, "#f2cf5b", 22, 320, 160);
+          addFloatText(p.x, p.y - 26, "PHẢN ĐÒN!", "#f2cf5b", 20);
+          playSfx("parry");
+          parried = true;
+        }
+      }
+    }
+
+    if (!parried) {
+      playSfx("shoot");
+      addShockwave(game.px + 38, game.py - 50, "rgba(242, 207, 91, 0.85)", 26, 3);
+      spawnParticles(game.px + 38, game.py - 50, "#f2cf5b", 7, 130, 60);
+      game.projectiles.push({
+        owner: "player", kind: "shot",
+        x: game.px + 38, y: game.py - 50,
+        vx: 680, vy: ((game.boss.y - (game.py - 50)) / Math.max(120, game.boss.x - game.px)) * 420,
+        r: 9, dmg: 22, color: "#f2cf5b", trail: []
+      });
+    }
+  }
+
+  function damageBoss(dmg, hitX, hitY, color, textLabel, isCrit = false) {
+    const b = game.boss;
+    b.hp -= dmg;
+    b.hitFlash = isCrit ? 0.2 : 0.14;
+    b.recoil = Math.max(b.recoil, isCrit ? 22 : 10);
+    addFloatText(b.x + (Math.random() - 0.5) * 44, b.y - 48, textLabel || `-${dmg}`, color, isCrit ? 24 : 15);
+    spawnParticles(hitX, hitY, color, isCrit ? 24 : 6, isCrit ? 320 : 140, 220);
+    if (isCrit) {
+      game.hitstop = Math.max(game.hitstop, 0.055);
+      game.shake = Math.max(game.shake, 13);
+      addShockwave(hitX, hitY, color, 115, 7);
+    }
+    if (b.hp <= 0) {
+      playSfx("kill");
+      game.hitstop = 0.09; game.shake = 16;
+      addShockwave(b.x, b.y, "#c084fc", 150, 9);
+      spawnParticles(b.x, b.y, "#c084fc", 36, 360, 220);
+      spawnParticles(b.x, b.y, "#f2cf5b", 18, 280, 200);
+      game.kills += 1; game.bossLevel += 1;
+      game.biomeIdx = (game.biomeIdx + 1) % BIOMES.length;
+      game.bannerText = `CHUYỂN VÙNG: ${BIOMES[game.biomeIdx].name.toUpperCase()}`;
+      game.bannerTimer = 2.6;
+      game.hp = Math.min(game.maxHp, game.hp + 25);
+      game.allies.forEach((a) => { a.alive = true; a.hp = Math.min(a.maxHp, a.hp + 40); });
+      addFloatText(game.px, game.py - 102, "+25 HP", "#7ee081", 18);
+      showToast(`Sang ${BIOMES[game.biomeIdx].name}! (+25 HP & hồi sinh đội)`);
+      setupBoss(game.bossLevel);
+    } else {
+      playSfx("hitBoss");
+    }
+  }
+
+  function doSkillQ() {
+    if (!gameRunning || game.qCd > 0) return;
+    game.qCd = game.qMaxCd;
+    game.shootTimer = 0.34;
+    game.shootRecoil = 14;
+    game.scaleX = 1.24; game.scaleY = 0.82;
+    game.speedLinesTimer = 0.35;
+    game.hitstop = 0.04;
+    game.shake = 9;
+    game.cutIn = { title: "TRẢM NGUYỆT KIẾM!", color: "#f2cf5b", accent: "#c4302a", timer: 0.45, maxTimer: 0.45 };
+    addShockwave(game.px + 30, game.py - 48, "#ff6b4a", 76, 6);
+    spawnParticles(game.px + 30, game.py - 48, "#f2cf5b", 18, 280, 120);
+    game.slashWaves.push({
+      x: game.px + 42,
+      y: game.py - 54,
+      vx: 780,
+      r: 58,
+      dmg: 65,
+      hitBoss: false
+    });
+    playSfx("parry");
+    updateSkillBar();
+  }
+
+  function doSkillE() {
+    if (!gameRunning || game.eCd > 0) return;
+    game.eCd = game.eMaxCd;
+    game.shootTimer = 0.65;
+    game.shootRecoil = 18;
+    game.invuln = Math.max(game.invuln, 0.9);
+    game.scaleX = 0.86; game.scaleY = 1.18;
+    game.speedLinesTimer = 0.85;
+    game.hitstop = 0.08;
+    game.shake = 18;
+    game.cutIn = { title: "RỒNG LỬA LẠC HỒNG!", color: "#ff5a36", accent: "#f2cf5b", timer: 0.72, maxTimer: 0.72 };
+    game.dragonBeam = {
+      y: game.py - 52,
+      timer: 0.72,
+      maxTimer: 0.72,
+      tickDone: false
+    };
+    game.projectiles = game.projectiles.filter((p) => {
+      if (p.owner === "boss") {
+        spawnParticles(p.x, p.y, "#f2cf5b", 8, 220, 100);
+        return false;
+      }
+      return true;
+    });
+    addShockwave(game.px + 20, game.py - 52, "#f2cf5b", 130, 9);
+    spawnParticles(game.px + 30, game.py - 52, "#ff6b3d", 28, 360, 120);
+    playSfx("laser");
+    updateSkillBar();
+  }
+
+  function fireBossSkill(tel) {
+    const b = game.boss;
+    const speedBoost = 1 + Math.min(0.65, (game.bossLevel - 1) * 0.1);
+    b.recoil = 18;
+    if (tel.type === "arrow") {
+      playSfx("bossCast");
+      const targetY = Math.random() > 0.35 ? game.groundY - 28 : game.groundY - 96;
+      game.projectiles.push({ owner: "boss", kind: "arrow", x: b.x - 42, y: targetY, vx: -530 * speedBoost, vy: 0, r: 10, dmg: 16, color: "#ff5a52", trail: [] });
+      addShockwave(b.x - 46, b.y, "#ff5a52", 52, 4);
+    } else if (tel.type === "double-arrow") {
+      playSfx("bossCast");
+      [game.groundY - 28, game.groundY - 98].forEach((ty, idx) => {
+        setTimeout(() => {
+          if (!gameRunning) return;
+          playSfx("bossCast");
+          game.projectiles.push({ owner: "boss", kind: "arrow", x: b.x - 42, y: ty, vx: -510 * speedBoost, vy: 0, r: 10, dmg: 15, color: "#ff6e66", trail: [] });
+          addShockwave(b.x - 46, ty, "#ff6e66", 44, 3);
+        }, idx * 240);
+      });
+    } else if (tel.type === "orb") {
+      playSfx("bossCast");
+      game.projectiles.push({ owner: "boss", kind: "orb", x: b.x - 48, y: game.groundY - 52, vx: -280 * speedBoost, vy: 0, r: 24, dmg: 22, color: "#c084fc", trail: [] });
+      addShockwave(b.x - 48, b.y, "#c084fc", 68, 5);
+    } else if (tel.type === "laser") {
+      playSfx("laser");
+      game.laser = { y: game.groundY - 34, timer: 0.62, maxTimer: 0.62 };
+      game.shake = 7;
+    }
+  }
+
+  function gameLoop(now) {
+    if (!gameRunning) return;
+    const rawDt = Math.min(0.05, (now - game.lastTime) / 1000);
+    game.lastTime = now;
+    if (game.hitstop > 0) { game.hitstop -= rawDt; drawGameScene(); gameRaf = requestAnimationFrame(gameLoop); return; }
+
+    const dt = rawDt;
+    game.time += dt;
+    game.bannerTimer = Math.max(0, game.bannerTimer - dt);
+    game.dropTimer = Math.max(0, game.dropTimer - dt);
+
+    const runMult = game.dashTimer > 0 ? 2.1 : 1;
+    const moveDx = game.runSpeed * runMult * dt;
+    game.scrollX += moveDx;
+
+    // Ambient biome weather particles
+    const biomeId = BIOMES[game.biomeIdx].id;
+    ambientParts.forEach((m) => {
+      if (biomeId === "ice") {
+        m.x -= (m.spdX * 1.4) * dt;
+        m.y += (m.spdY * 2.2) * dt;
+      } else if (biomeId === "field") {
+        m.x -= (m.spdX * 2.2) * dt;
+        m.y += Math.sin(game.time * 2.6 + m.phase) * 26 * dt;
+      } else {
+        m.x -= m.spdX * dt;
+        m.y += Math.sin(game.time * 1.6 + m.phase) * 14 * dt;
+      }
+      if (m.x < -12) { m.x = 972; m.y = Math.random() * 340; }
+      if (m.y > 380) { m.y = -8; m.x = Math.random() * 960; }
+    });
+
+    // Scroll platforms & spawn new jumping steps!
+    for (let i = game.platforms.length - 1; i >= 0; i--) {
+      const pl = game.platforms[i];
+      pl.x -= moveDx;
+      if (pl.x + pl.w < -60) game.platforms.splice(i, 1);
+    }
+    const lastPlat = game.platforms[game.platforms.length - 1];
+    if (!lastPlat || lastPlat.x + lastPlat.w < 790) {
+      const tier = Math.random() > 0.45 ? 258 : 188;
+      const w = 128 + Math.random() * 58;
+      const gap = 150 + Math.random() * 110;
+      const startX = lastPlat ? Math.max(980, lastPlat.x + lastPlat.w + gap) : 980;
+      game.platforms.push({ x: startX, y: tier, w, hasItem: Math.random() < 0.42 });
+    }
+
+    // Player physics + one-way platform landing!
+    const prevY = game.py;
+    game.vy += 1720 * dt;
+    game.py += game.vy * dt;
+    let landed = false;
+
+    if (game.vy >= 0 && game.dropTimer <= 0) {
+      for (const pl of game.platforms) {
+        if (game.px + 18 > pl.x && game.px - 18 < pl.x + pl.w) {
+          if (prevY <= pl.y + 10 && game.py >= pl.y) {
+            game.py = pl.y;
+            game.vy = 0;
+            game.onGround = true;
+            landed = true;
+            break;
+          }
+        }
+      }
+    }
+    if (!landed && game.py >= game.groundY) {
+      game.py = game.groundY;
+      game.vy = 0;
+      game.onGround = true;
+      landed = true;
+    }
+    if (!landed && game.onGround) {
+      // Walked off edge of a platform
+      const stillOn = game.platforms.some((pl) => Math.abs(game.py - pl.y) < 4 && game.px + 18 > pl.x && game.px - 18 < pl.x + pl.w);
+      if (!stillOn && game.py < game.groundY - 2) game.onGround = false;
+    }
+    if (game.onGround && !game.wasOnGround) {
+      game.scaleX = 1.3;
+      game.scaleY = 0.74;
+      addShockwave(game.px, game.py, "rgba(235, 220, 180, 0.55)", 32, 2.5);
+      spawnParticles(game.px, game.py - 2, "rgba(230, 215, 180, 0.65)", 7, 140, 180);
+    }
+    game.wasOnGround = game.onGround;
+    game.scaleX += (1 - game.scaleX) * Math.min(1, dt * 12);
+    game.scaleY += (1 - game.scaleY) * Math.min(1, dt * 12);
+    game.shootRecoil = Math.max(0, game.shootRecoil - dt * 52);
+
+    // Collect Golden Nón Lá pickup sitting on platforms (+15 HP!)
+    for (const pl of game.platforms) {
+      if (pl.hasItem) {
+        const ix = pl.x + pl.w / 2;
+        const iy = pl.y - 28;
+        if (Math.hypot(game.px - ix, (game.py - 44) - iy) < 38) {
+          pl.hasItem = false;
+          game.hp = Math.min(game.maxHp, game.hp + 15);
+          spawnParticles(ix, iy, "#f2cf5b", 12, 180, 180);
+          addFloatText(ix, iy - 12, "+15 HP", "#7ee081", 17);
+          playSfx("heal");
+        }
+      }
+    }
+
+    // Footstep dust
+    game.dustTimer -= dt;
+    if (game.onGround && game.dustTimer <= 0) {
+      game.dustTimer = game.dashTimer > 0 ? 0.035 : 0.14;
+      game.particles.push({
+        x: game.px - 18, y: game.py - 4,
+        vx: -110 - Math.random() * 60, vy: -20 - Math.random() * 35,
+        life: 0.28, maxLife: 0.28,
+        color: biomeId === "ice" ? "rgba(220,245,255,0.6)" : "rgba(215,195,150,0.45)",
+        r: 4 + Math.random() * 4, grav: 10
+      });
+    }
+
+    // Dash afterimages
+    if (game.dashTimer > 0 && Math.random() < 0.7) game.afterimages.push({ x: game.px, y: game.py, alpha: 0.52 });
+    for (let i = game.afterimages.length - 1; i >= 0; i--) {
+      game.afterimages[i].alpha -= dt * 2.6;
+      if (game.afterimages[i].alpha <= 0) game.afterimages.splice(i, 1);
+    }
+
+    // Timers
+    game.invuln = Math.max(0, game.invuln - dt);
+    game.dashTimer = Math.max(0, game.dashTimer - dt);
+    game.dashCd = Math.max(0, game.dashCd - dt);
+    game.shootTimer = Math.max(0, game.shootTimer - dt);
+    game.shootCd = Math.max(0, game.shootCd - dt);
+    game.qCd = Math.max(0, game.qCd - dt);
+    game.eCd = Math.max(0, game.eCd - dt);
+    game.speedLinesTimer = Math.max(0, game.speedLinesTimer - dt);
+    if (game.cutIn) {
+      game.cutIn.timer -= dt;
+      if (game.cutIn.timer <= 0) game.cutIn = null;
+    }
+    game.parryRing = Math.max(0, game.parryRing - dt);
+    game.flicker = Math.max(0, game.flicker - dt);
+    game.shake = Math.max(0, game.shake - dt * 24);
+
+    // Allies AI
+    game.allies.forEach((a) => {
+      if (!a.alive) return;
+      a.invuln = Math.max(0, a.invuln - dt);
+      a.sx = (a.sx || 1) + (1 - (a.sx || 1)) * Math.min(1, dt * 11);
+      a.sy = (a.sy || 1) + (1 - (a.sy || 1)) * Math.min(1, dt * 11);
+      a.recoil = Math.max(0, (a.recoil || 0) - dt * 42);
+      const aWasGround = a.onGround;
+      a.vy += 1700 * dt;
+      a.y += a.vy * dt;
+      if (a.y >= game.groundY) {
+        a.y = game.groundY; a.vy = 0; a.onGround = true;
+        if (!aWasGround) { a.sx = 1.24; a.sy = 0.78; spawnParticles(a.x, a.y - 2, "rgba(220,210,180,0.5)", 4, 90, 140); }
+      }
+      if (a.onGround) {
+        const threat = game.projectiles.find((p) => p.owner === "boss" && p.x > a.x && p.x - a.x < 130 && p.y > game.groundY - 62);
+        const laserThreat = game.laser && a.y > game.laser.y - 36;
+        if ((threat || laserThreat) && Math.random() < 0.75) { a.vy = -590; a.onGround = false; a.sx = 0.82; a.sy = 1.22; }
+      }
+      a.shootCd -= dt;
+      if (a.shootCd <= 0) {
+        a.shootCd = 1.45 + Math.random() * 0.85;
+        a.recoil = 7;
+        a.sx = 0.92; a.sy = 1.08;
+        spawnParticles(a.x + 28, a.y - 46, "#7cc4ff", 4, 80, 30);
+        game.projectiles.push({
+          owner: "player", kind: "ally-shot", x: a.x + 28, y: a.y - 46,
+          vx: 600, vy: ((game.boss.y - (a.y - 46)) / Math.max(120, game.boss.x - a.x)) * 420,
+          r: 6, dmg: 14, color: "#7cc4ff", trail: []
+        });
+      }
+    });
+
+    // Boss AI
+    const b = game.boss;
+    b.bob += dt * 2.5;
+    b.y = 205 + Math.sin(b.bob) * 24;
+    b.hitFlash = Math.max(0, b.hitFlash - dt);
+    b.recoil = Math.max(0, b.recoil - dt * 65);
+    b.labelTimer = Math.max(0, b.labelTimer - dt);
+    b.displayHp += (b.hp - b.displayHp) * Math.min(1, dt * 6.5);
+
+    if (b.telegraph) {
+      b.telegraph.timer -= dt;
+      if (b.telegraph.timer <= 0) {
+        fireBossSkill(b.telegraph);
+        b.telegraph = null;
+        b.castCd = Math.max(0.82, 1.75 - game.bossLevel * 0.12) + Math.random() * 0.3;
+      }
+    } else if (!game.laser) {
+      b.castCd -= dt;
+      if (b.castCd <= 0) {
+        const pool = game.bossLevel >= 2
+          ? ["arrow", "orb", "double-arrow", "laser"]
+          : ["arrow", "orb", "double-arrow"];
+        const type = pool[Math.floor(Math.random() * pool.length)];
+        const names = {
+          "arrow": "MŨI TÊN XUYÊN BÓNG",
+          "double-arrow": "SONG TIỄN HẮC ÁM",
+          "orb": "CẦU HƯ KHÔNG (PHẢN ĐÒN!)",
+          "laser": "TIA HẮC QUANG (NHẢY LÊN BẬC!)"
+        };
+        const charge = type === "laser" ? 0.95 : 0.56;
+        b.telegraph = { type, timer: charge, maxTimer: charge };
+        b.lastSkillLabel = names[type];
+        b.labelTimer = charge + 0.65;
+        playSfx("charge");
+      }
+    }
+
+    // Active Laser check
+    if (game.laser) {
+      game.laser.timer -= dt;
+      if (game.laser.timer <= 0) game.laser = null;
+      else if (game.py > game.laser.y - 18 && game.py - 84 < game.laser.y + 18 && game.invuln <= 0) {
+        game.hp -= 18; game.invuln = 0.72; game.flicker = 0.35; game.shake = 10;
+        addFloatText(game.px, game.py - 90, "-18", "#ff6b63", 18);
+        spawnParticles(game.px, game.py - 42, "#ff5a52", 14, 240, 260);
+        playSfx("hurt");
+        if (game.hp <= 0) { updateGameHud(); drawGameScene(); triggerGameOver(); return; }
+      }
+    }
+
+    // Projectiles
+    for (let i = game.projectiles.length - 1; i >= 0; i--) {
+      const p = game.projectiles[i];
+      p.trail.push({ x: p.x, y: p.y });
+      if (p.trail.length > (p.kind === "orb" ? 12 : 9)) p.trail.shift();
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.x < -80 || p.x > 1040 || p.y < -80 || p.y > 480) { game.projectiles.splice(i, 1); continue; }
+
+      if (p.owner === "player") {
+        if (Math.hypot(p.x - b.x, p.y - b.y) < 62) {
+          const isCrit = p.kind === "orb";
+          game.projectiles.splice(i, 1);
+          damageBoss(
+            p.dmg, p.x, p.y, p.color,
+            isCrit ? `CHÍ MẠNG -${p.dmg}!` : `-${p.dmg}`,
+            isCrit
+          );
+        }
+      } else {
+        if (Math.hypot(p.x - game.px, p.y - (game.py - 46)) < p.r + 22 && game.invuln <= 0) {
+          game.hp -= p.dmg; game.invuln = 0.72; game.flicker = 0.35; game.shake = 9;
+          addFloatText(game.px, game.py - 90, `-${p.dmg}`, "#ff6b63", 18);
+          addShockwave(p.x, p.y, "#ff5a52", 58, 4);
+          spawnParticles(game.px, game.py - 42, "#ff5a52", 12, 220, 260);
+          game.projectiles.splice(i, 1);
+          playSfx("hurt");
+          if (game.hp <= 0) { updateGameHud(); drawGameScene(); triggerGameOver(); return; }
+          continue;
+        }
+        let hitAlly = false;
+        for (const a of game.allies) {
+          if (a.alive && a.invuln <= 0 && Math.hypot(p.x - a.x, p.y - (a.y - 42)) < p.r + 18) {
+            a.hp -= p.dmg * 0.7; a.invuln = 0.85;
+            spawnParticles(a.x, a.y - 38, "#ff8c85", 7, 150, 240);
+            if (a.hp <= 0) { a.alive = false; showToast(`${a.name} đã bị hạ!`); }
+            hitAlly = true; break;
+          }
+        }
+        if (hitAlly) game.projectiles.splice(i, 1);
+      }
+    }
+
+    // Slash waves (Q - Trảm Nguyệt Kiếm)
+    for (let i = game.slashWaves.length - 1; i >= 0; i--) {
+      const sw = game.slashWaves[i];
+      sw.x += sw.vx * dt;
+      for (let j = game.projectiles.length - 1; j >= 0; j--) {
+        const ep = game.projectiles[j];
+        if (ep.owner === "boss" && Math.hypot(ep.x - sw.x, ep.y - sw.y) < sw.r + ep.r) {
+          spawnParticles(ep.x, ep.y, "#f2cf5b", 8, 220, 120);
+          game.projectiles.splice(j, 1);
+        }
+      }
+      if (!sw.hitBoss && Math.hypot(sw.x - b.x, sw.y - b.y) < 88) {
+        sw.hitBoss = true;
+        damageBoss(sw.dmg, b.x - 16, b.y, "#f2cf5b", `TRẢM! -${sw.dmg}`, true);
+      }
+      if (sw.x > 1060) game.slashWaves.splice(i, 1);
+    }
+
+    // Dragon ultimate beam (E - Rồng Lửa Lạc Hồng)
+    if (game.dragonBeam) {
+      game.dragonBeam.timer -= dt;
+      if (!game.dragonBeam.tickDone && game.dragonBeam.timer < game.dragonBeam.maxTimer * 0.72) {
+        game.dragonBeam.tickDone = true;
+        damageBoss(135, b.x - 20, b.y, "#ff6b3d", "RỒNG LỬA -135!", true);
+        spawnParticles(b.x, b.y, "#f2cf5b", 32, 380, 140);
+      }
+      if (game.dragonBeam.timer <= 0) game.dragonBeam = null;
+    }
+
+    for (let i = game.shockwaves.length - 1; i >= 0; i--) {
+      const sw = game.shockwaves[i]; sw.life -= dt;
+      if (sw.life <= 0) { game.shockwaves.splice(i, 1); continue; }
+      const p = 1 - sw.life / sw.maxLife;
+      sw.r = 8 + (sw.maxR - 8) * (1 - Math.pow(1 - p, 2));
+    }
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const pt = game.particles[i]; pt.life -= dt;
+      if (pt.life <= 0) { game.particles.splice(i, 1); continue; }
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += (pt.grav ?? 380) * dt;
+    }
+    for (let i = game.floatTexts.length - 1; i >= 0; i--) {
+      const ft = game.floatTexts[i]; ft.life -= dt;
+      if (ft.life <= 0) { game.floatTexts.splice(i, 1); continue; }
+      ft.y += ft.vy * dt; ft.vy *= 0.92;
+    }
+
+    updateGameHud();
+    drawGameScene();
+    gameRaf = requestAnimationFrame(gameLoop);
+  }
+
+  // ==================== VIETNAMESE BIOME RENDERERS ====================
+  function drawVietnamFlag(ctx, x, y, w = 44, h = 28) {
+    ctx.save();
+    ctx.strokeStyle = "#221b14";
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 100); ctx.stroke();
+    const wave = Math.sin(game.time * 5 + x * 0.02) * 3.5;
+    ctx.fillStyle = "#c4302a";
+    ctx.beginPath();
+    ctx.moveTo(x, y + 2);
+    ctx.quadraticCurveTo(x + w * 0.5, y + 2 + wave, x + w, y + 4);
+    ctx.lineTo(x + w, y + h + 4);
+    ctx.quadraticCurveTo(x + w * 0.5, y + h + 2 + wave, x, y + h + 2);
+    ctx.closePath();
+    ctx.fill();
+    // Gold star
+    const sx = x + w / 2, sy = y + h / 2 + 2 + wave * 0.45, sr = 8;
+    ctx.fillStyle = "#f2cf5b";
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a1 = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+      const a2 = a1 + Math.PI / 5;
+      if (i === 0) ctx.moveTo(sx + Math.cos(a1) * sr, sy + Math.sin(a1) * sr);
+      else ctx.lineTo(sx + Math.cos(a1) * sr, sy + Math.sin(a1) * sr);
+      ctx.lineTo(sx + Math.cos(a2) * sr * 0.42, sy + Math.sin(a2) * sr * 0.42);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBiomeBackground(ctx, W, H) {
+    const b = BIOMES[game.biomeIdx];
+    const gy = game.groundY;
+
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, gy);
+    sky.addColorStop(0, b.skyTop);
+    sky.addColorStop(1, b.skyBot);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, gy);
+
+    if (b.id === "village") {
+      // Distant curved Vietnamese pagoda roofs (mái đình)
+      const off = -(game.scrollX * 0.28 % 420);
+      for (let x = off - 60; x < W + 420; x += 420) {
+        ctx.fillStyle = "#2b1d14";
+        ctx.fillRect(x + 60, gy - 140, 120, 140);
+        // Curved roof
+        ctx.fillStyle = "#3b1d18";
+        ctx.beginPath();
+        ctx.moveTo(x + 12, gy - 135);
+        ctx.quadraticCurveTo(x + 120, gy - 196, x + 228, gy - 135);
+        ctx.lineTo(x + 210, gy - 128);
+        ctx.quadraticCurveTo(x + 120, gy - 154, x + 30, gy - 128);
+        ctx.closePath(); ctx.fill();
+      }
+      // Wooden pillars + Vietnam Flag + Hoi An lanterns
+      const pOff = -(game.scrollX * 0.85 % 360);
+      for (let px = pOff; px < W + 360; px += 360) {
+        drawVietnamFlag(ctx, px + 70, gy - 165, 42, 26);
+        const sw = Math.sin(game.time * 2.2 + px) * 0.08;
+        ctx.save(); ctx.translate(px + 200, 0); ctx.rotate(sw);
+        ctx.strokeStyle = "#18130e"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 50); ctx.stroke();
+        const lg = ctx.createRadialGradient(0, 66, 4, 0, 66, 95);
+        lg.addColorStop(0, "rgba(255, 198, 95, 0.45)"); lg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(0, 66, 95, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#c4302a"; ctx.beginPath(); ctx.ellipse(0, 66, 15, 20, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f2cf5b"; ctx.fillRect(-7, 46, 14, 5); ctx.fillRect(-7, 84, 14, 5);
+        ctx.restore();
+      }
+    } else if (b.id === "field") {
+      // Sunset sun
+      ctx.fillStyle = "rgba(255, 232, 150, 0.9)";
+      ctx.beginPath(); ctx.arc(710, 128, 52, 0, Math.PI * 2); ctx.fill();
+      // Ninh Binh limestone karst mountains
+      const mOff = -(game.scrollX * 0.18 % 480);
+      ctx.fillStyle = "#6e4e2a";
+      for (let mx = mOff - 80; mx < W + 480; mx += 480) {
+        ctx.beginPath();
+        ctx.moveTo(mx, gy);
+        ctx.quadraticCurveTo(mx + 85, gy - 170, mx + 170, gy);
+        ctx.quadraticCurveTo(mx + 290, gy - 225, mx + 410, gy);
+        ctx.lineTo(mx + 480, gy);
+        ctx.closePath(); ctx.fill();
+      }
+      // Swaying golden rice stalks + occasional bamboo + Vietnam flag
+      const rOff = -(game.scrollX * 0.9 % 280);
+      for (let rx = rOff; rx < W + 280; rx += 280) {
+        // Bamboo grove
+        ctx.strokeStyle = "#3f5922"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(rx + 40, gy); ctx.quadraticCurveTo(rx + 30, gy - 90, rx + 46, gy - 170); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(rx + 56, gy); ctx.quadraticCurveTo(rx + 62, gy - 80, rx + 50, gy - 150); ctx.stroke();
+        drawVietnamFlag(ctx, rx + 175, gy - 140, 38, 24);
+      }
+      // Golden waving rice field layer
+      const wOff = -(game.scrollX * 1.1 % 40);
+      ctx.strokeStyle = "#e6b83e"; ctx.lineWidth = 3;
+      for (let gx = wOff; gx < W + 40; gx += 18) {
+        const sway = Math.sin(game.time * 4 + gx * 0.08) * 6;
+        ctx.beginPath(); ctx.moveTo(gx, gy + 4); ctx.quadraticCurveTo(gx + sway, gy - 20, gx + sway * 1.4, gy - 32); ctx.stroke();
+      }
+    } else if (b.id === "ice") {
+      // Pale winter moon
+      ctx.fillStyle = "rgba(220, 245, 255, 0.85)";
+      ctx.beginPath(); ctx.arc(240, 96, 42, 0, Math.PI * 2); ctx.fill();
+      // Snow-capped Sa Pa mountains
+      const mOff = -(game.scrollX * 0.2 % 500);
+      for (let mx = mOff - 60; mx < W + 500; mx += 500) {
+        ctx.fillStyle = "#264d6b";
+        ctx.beginPath(); ctx.moveTo(mx, gy); ctx.lineTo(mx + 140, gy - 190); ctx.lineTo(mx + 280, gy); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#d9f0fa";
+        ctx.beginPath(); ctx.moveTo(mx + 140, gy - 190); ctx.lineTo(mx + 96, gy - 130); ctx.lineTo(mx + 128, gy - 118); ctx.lineTo(mx + 150, gy - 136); ctx.lineTo(mx + 184, gy - 130); ctx.closePath(); ctx.fill();
+      }
+      // Frosted pine silhouettes & Vietnam flag waving in snow
+      const pOff = -(game.scrollX * 0.8 % 340);
+      for (let px = pOff; px < W + 340; px += 340) {
+        ctx.fillStyle = "#1c3c52";
+        ctx.beginPath(); ctx.moveTo(px + 60, gy); ctx.lineTo(px + 92, gy - 120); ctx.lineTo(px + 124, gy); ctx.closePath(); ctx.fill();
+        drawVietnamFlag(ctx, px + 220, gy - 150, 42, 26);
+      }
+    } else {
+      // Hoi An Lantern Night Riverfront
+      ctx.fillStyle = "#ffecaa";
+      ctx.beginPath(); ctx.arc(760, 88, 36, 0, Math.PI * 2); ctx.fill();
+      // Old tiled houses silhouettes
+      const hOff = -(game.scrollX * 0.35 % 320);
+      for (let hx = hOff; hx < W + 320; hx += 320) {
+        ctx.fillStyle = "#1e1a2b"; ctx.fillRect(hx + 20, gy - 130, 140, 130);
+        ctx.fillStyle = "#c9963c"; ctx.globalAlpha = 0.65;
+        ctx.fillRect(hx + 46, gy - 90, 22, 28); ctx.fillRect(hx + 94, gy - 90, 22, 28);
+        ctx.globalAlpha = 1;
+        drawVietnamFlag(ctx, hx + 220, gy - 140, 38, 24);
+      }
+      // Rows of colorful hanging Hoi An lanterns!
+      const lOff = -(game.scrollX * 0.85 % 160);
+      const colors = ["#c4302a", "#f2cf5b", "#2d9a72", "#e87e3c"];
+      for (let lx = lOff; lx < W + 160; lx += 160) {
+        const c = colors[Math.abs(Math.floor((lx - lOff) / 160)) % colors.length];
+        const lg = ctx.createRadialGradient(lx + 40, 74, 4, lx + 40, 74, 72);
+        lg.addColorStop(0, "rgba(255, 210, 120, 0.38)"); lg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx + 40, 74, 72, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#120f1a"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(lx + 40, 0); ctx.lineTo(lx + 40, 56); ctx.stroke();
+        ctx.fillStyle = c;
+        ctx.beginPath(); ctx.ellipse(lx + 40, 72, 13, 17, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Ground floor
+    const fGrad = ctx.createLinearGradient(0, gy, 0, H);
+    fGrad.addColorStop(0, b.floorTop);
+    fGrad.addColorStop(1, b.floorBot);
+    ctx.fillStyle = fGrad;
+    ctx.fillRect(0, gy, W, H - gy);
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fillRect(0, gy, W, 4);
+
+    // Floating Hoa Đăng on Hoi An river!
+    if (b.id === "hoian") {
+      const fOff = -(game.scrollX * 1.05 % 240);
+      for (let fx = fOff; fx < W + 240; fx += 240) {
+        ctx.fillStyle = "#ffe082";
+        ctx.beginPath(); ctx.ellipse(fx + 80, gy + 28, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Ambient weather particles
+    ambientParts.forEach((m) => {
+      if (b.id === "ice") ctx.fillStyle = "rgba(235, 248, 255, 0.85)";
+      else if (b.id === "field") ctx.fillStyle = "rgba(255, 232, 118, 0.72)";
+      else if (b.id === "hoian") ctx.fillStyle = "rgba(255, 200, 115, 0.65)";
+      else ctx.fillStyle = "rgba(245, 215, 165, 0.45)";
+      ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  function drawPlatforms(ctx) {
+    const style = BIOMES[game.biomeIdx].platStyle;
+    game.platforms.forEach((pl) => {
+      ctx.save();
+      if (style === "ice") {
+        // Crystal ice platform with icicles underneath
+        ctx.fillStyle = "#9fd6ed";
+        ctx.strokeStyle = "#1b445e";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, 16, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#dcf4ff";
+        ctx.fillRect(pl.x + 6, pl.y + 3, pl.w - 12, 4);
+        ctx.fillStyle = "#76b8d4";
+        for (let ix = pl.x + 16; ix < pl.x + pl.w - 16; ix += 26) {
+          ctx.beginPath(); ctx.moveTo(ix - 6, pl.y + 16); ctx.lineTo(ix, pl.y + 30); ctx.lineTo(ix + 6, pl.y + 16); ctx.closePath(); ctx.fill();
+        }
+      } else if (style === "bamboo") {
+        // Woven Vietnamese bamboo bridge (cầu tre)
+        ctx.fillStyle = "#8a9c3b";
+        ctx.strokeStyle = "#2b3310";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, 14, 7); ctx.fill(); ctx.stroke();
+        for (let bx = pl.x + 24; bx < pl.x + pl.w - 10; bx += 28) {
+          ctx.fillStyle = "#4d391e"; ctx.fillRect(bx, pl.y, 4, 14);
+        }
+      } else if (style === "dock") {
+        // Hoi An dark timber deck with warm lantern edge
+        ctx.fillStyle = "#362520";
+        ctx.strokeStyle = "#120c0b";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, 15, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#f2cf5b";
+        ctx.fillRect(pl.x + 4, pl.y + 2, pl.w - 8, 3);
+      } else {
+        // Village red-lacquer carved wood platform
+        ctx.fillStyle = "#5c271d";
+        ctx.strokeStyle = "#1c0e0b";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, 16, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#e0b85c";
+        ctx.fillRect(pl.x + 5, pl.y + 2, pl.w - 10, 3);
+      }
+
+      // Collectible Golden Nón Lá (+15 HP) floating on platform!
+      if (pl.hasItem) {
+        const ix = pl.x + pl.w / 2;
+        const iy = pl.y - 26 + Math.sin(game.time * 5 + pl.x) * 4;
+        const gg = ctx.createRadialGradient(ix, iy, 2, ix, iy, 24);
+        gg.addColorStop(0, "rgba(242, 207, 91, 0.78)"); gg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(ix, iy, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f2cf5b"; ctx.strokeStyle = "#33220a"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(ix - 15, iy + 6); ctx.lineTo(ix, iy - 9); ctx.lineTo(ix + 15, iy + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+
+  function drawBoss(ctx, b) {
+    ctx.save();
+    ctx.translate(b.x + b.recoil, b.y);
+    // Counter-rotating arcane halo & orbiting spirit orbs
+    ctx.save(); ctx.translate(8, -22);
+    ctx.save(); ctx.rotate(game.time * 0.65);
+    ctx.strokeStyle = b.telegraph ? "rgba(255, 110, 110, 0.72)" : "rgba(185, 120, 255, 0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, 76, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * 67, Math.sin(a) * 67); ctx.lineTo(Math.cos(a) * 84, Math.sin(a) * 84); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save(); ctx.rotate(-game.time * 1.15);
+    ctx.strokeStyle = b.telegraph ? "rgba(255, 170, 110, 0.52)" : "rgba(140, 210, 255, 0.34)";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    for (let i = 0; i < 3; i++) {
+      const oa = game.time * 1.9 + (i * Math.PI * 2) / 3;
+      const ox = Math.cos(oa) * 92, oy = Math.sin(oa) * 32;
+      ctx.fillStyle = b.telegraph ? "#ff7b72" : "#c084fc";
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(ox, oy, 5 + Math.sin(game.time * 6 + i) * 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    const breathe = 1 + Math.sin(game.time * 3.8) * 0.035;
+    ctx.scale(2 - breathe, breathe);
+
+    const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, 115);
+    aura.addColorStop(0, b.telegraph ? "rgba(255, 78, 86, 0.48)" : "rgba(148, 80, 224, 0.34)");
+    aura.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, 115, 0, Math.PI * 2); ctx.fill();
+
+    const t = game.time * 6;
+    ctx.fillStyle = b.hitFlash > 0 ? "#f2e2df" : "#181022";
+    ctx.strokeStyle = "#08050b"; ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-22, -48); ctx.lineTo(28, -54);
+    ctx.quadraticCurveTo(64, -18 + Math.sin(t) * 8, 88, 18 + Math.sin(t + 1) * 14);
+    ctx.quadraticCurveTo(58, 28 + Math.cos(t) * 8, 66, 62 + Math.sin(t + 2) * 10);
+    ctx.quadraticCurveTo(26, 48, 18, 76 + Math.cos(t + 1) * 9);
+    ctx.quadraticCurveTo(-6, 56, -24, 72 + Math.sin(t + 2) * 8);
+    ctx.quadraticCurveTo(-40, 24, -22, -48);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = b.hitFlash > 0 ? "#fff4f2" : "#2d1d3d";
+    ctx.beginPath(); ctx.moveTo(-28, -28); ctx.quadraticCurveTo(0, -68, 34, -28); ctx.lineTo(22, -2); ctx.lineTo(-22, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Horns & glowing mask eyes
+    ctx.fillStyle = "#161020"; ctx.strokeStyle = b.telegraph ? "#ff7b72" : "#a855f7"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-18, -52); ctx.lineTo(-32, -88); ctx.lineTo(-4, -56); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, -52); ctx.lineTo(28, -86); ctx.lineTo(22, -48); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = b.hitFlash > 0 ? "#ffffff" : "#0b0710";
+    ctx.beginPath(); ctx.ellipse(-6, -28, 18, 22, 0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = "#ff4a45"; ctx.shadowBlur = 12;
+    ctx.fillStyle = b.hitFlash > 0 ? "#171612" : "#ff5a52";
+    ctx.beginPath(); ctx.ellipse(-14, -30, 5.5, 3, -0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(2, -30, 5.5, 3, 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Spectral Greatbow
+    const chargeRatio = b.telegraph ? (1 - b.telegraph.timer / b.telegraph.maxTimer) : 0;
+    const vibe = b.telegraph ? Math.sin(game.time * 55) * chargeRatio * 2.5 : 0;
+    const pull = chargeRatio * 28 + vibe;
+    const bx = -44;
+    ctx.strokeStyle = "#0a070e"; ctx.lineWidth = 11; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(bx + 10, -56); ctx.quadraticCurveTo(bx - 38 - chargeRatio * 6, 0, bx + 10, 56); ctx.stroke();
+    ctx.strokeStyle = b.telegraph ? "#ff8278" : "#c084fc"; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(bx + 10, -56); ctx.quadraticCurveTo(bx - 38 - chargeRatio * 6, 0, bx + 10, 56); ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 240, 245, 0.88)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bx + 10, -54); ctx.lineTo(bx + 10 + pull, 0); ctx.lineTo(bx + 10, 54); ctx.stroke();
+
+    if (b.telegraph) {
+      const col = b.telegraph.type === "orb" ? "#c084fc" : "#ff5a52";
+      ctx.save(); ctx.translate(bx - 16, 0);
+      const r = 10 + chargeRatio * 22;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = col; ctx.globalAlpha = 0.25 + chargeRatio * 0.45;
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(26 + pull, 0); ctx.lineTo(-22, 0); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+
+  function drawCharacterRig(ctx, cfg, opts) {
+    const scale = opts.scale || 1;
+    const phase = opts.phase || 0;
+    const onGround = opts.onGround !== false;
+    const vy = opts.vy || 0;
+    const dash = !!opts.dash;
+    const recoil = opts.recoil || 0;
+    const shootPose = opts.shootPose || 0;
+    const sx = opts.sx || 1;
+    const sy = opts.sy || 1;
+
+    const hc = cfg.hairColor || "#1d1d20";
+    const hh = cfg.hairHighlight || "#494950";
+    const skin = cfg.skinColor || "#cfd3d6";
+    const shirt = cfg.shirtColor || "#48494c";
+    const accent = cfg.shirtAccent || "#c4302a";
+    const ink = "#121213";
+
+    // Run cycle angles
+    const swing = onGround ? Math.sin(phase) : 0;
+    const swingCos = onGround ? Math.cos(phase) : 0;
+    const bob = onGround ? Math.abs(Math.sin(phase)) * -6.5 : 0;
+    const torsoLean = dash ? 0.34 : (onGround ? 0.14 + Math.sin(phase * 2) * 0.03 : (vy < 0 ? 0.08 : 0.2));
+
+    let fLegHip, bLegHip, fKnee, bKnee;
+    if (dash) {
+      fLegHip = -0.75; fKnee = 0.85;
+      bLegHip = 0.72; bKnee = 0.45;
+    } else if (!onGround) {
+      if (vy < -60) {
+        fLegHip = -0.82; fKnee = 1.15;
+        bLegHip = 0.35; bKnee = 0.9;
+      } else {
+        fLegHip = -0.35; fKnee = 0.65;
+        bLegHip = 0.48; bKnee = 0.55;
+      }
+    } else {
+      fLegHip = -swing * 0.68;
+      bLegHip = swing * 0.68;
+      fKnee = Math.max(0.08, swingCos * 0.62 + 0.22);
+      bKnee = Math.max(0.08, -swingCos * 0.62 + 0.22);
+    }
+
+    const drawLeg = (hipAngle, kneeAngle, xOff, isFront) => {
+      ctx.save();
+      ctx.translate(xOff, -34);
+      ctx.rotate(hipAngle);
+      // Thigh
+      ctx.fillStyle = isFront ? "#1f1f22" : "#151518";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-6.5, -2, 13, 21, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Knee -> shin
+      ctx.translate(0, 17);
+      ctx.rotate(kneeAngle);
+      ctx.fillStyle = isFront ? "#1b1b1e" : "#131316";
+      ctx.beginPath();
+      ctx.roundRect(-5.5, -2, 11, 16, 4);
+      ctx.fill();
+      ctx.stroke();
+      // White sock
+      ctx.fillStyle = isFront ? "#d0d3d6" : "#a8acb0";
+      ctx.beginPath();
+      ctx.roundRect(-5, 9, 10, 7, 2);
+      ctx.fill();
+      ctx.stroke();
+      // Shoe (facing right)
+      ctx.fillStyle = "#181716";
+      ctx.beginPath();
+      ctx.ellipse(3.5, 17, 9.5, 4.5, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawArm = (angle, xOff, isFront) => {
+      ctx.save();
+      ctx.translate(xOff, -62);
+      ctx.rotate(angle);
+      ctx.fillStyle = shirt;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-5.5, -2, 11, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Hand
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(0, 24, 5.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Attack energy spark on front hand
+      if (isFront && shootPose > 0) {
+        ctx.fillStyle = "#f2cf5b";
+        ctx.globalAlpha = Math.min(1, shootPose * 4);
+        ctx.beginPath();
+        ctx.arc(2, 26, 7 + Math.sin(game.time * 40) * 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+    };
+
+    const fArmAngle = shootPose > 0 ? -1.45 - Math.sin(shootPose * 18) * 0.12 : (dash ? 0.95 : swing * 0.65 - 0.1);
+    const bArmAngle = dash ? 1.15 : -swing * 0.65 - 0.15;
+
+    ctx.save();
+    ctx.translate(0, bob);
+    ctx.scale(scale * sx, scale * sy);
+
+    // Back leg
+    drawLeg(bLegHip, bKnee, -4, false);
+
+    // Upper body tilts smoothly with running/dashing
+    ctx.save();
+    ctx.translate(0, -32);
+    ctx.rotate(torsoLean);
+    ctx.translate(-recoil * 0.45, 32);
+
+    // Back arm
+    drawArm(bArmAngle, -11, false);
+
+    // Front leg drawn slightly behind torso hem
+    drawLeg(fLegHip, fKnee, 4, true);
+
+    // Torso shirt
+    ctx.fillStyle = shirt;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-16, -68);
+    ctx.lineTo(16, -68);
+    ctx.quadraticCurveTo(20, -48, 18, -32);
+    ctx.lineTo(-18, -32);
+    ctx.quadraticCurveTo(-20, -48, -16, -68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 3 buttons
+    ctx.fillStyle = accent;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(4, -56 + i * 9, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Vietnam star badge on chest for leader
+    if (cfg.role === "leader") {
+      ctx.fillStyle = "#c4302a";
+      ctx.strokeStyle = "#f2cf5b";
+      ctx.lineWidth = 1;
+      ctx.fillRect(6, -63, 9.5, 6.5);
+      ctx.strokeRect(6, -63, 9.5, 6.5);
+      ctx.fillStyle = "#f2cf5b";
+      ctx.beginPath();
+      ctx.arc(10.75, -59.75, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Head with secondary lag bob/tilt
+    ctx.save();
+    ctx.translate(2, -70);
+    ctx.rotate(-torsoLean * 0.42 + (onGround ? Math.sin(phase - 0.8) * 0.055 : -0.05));
+
+    // Hair back
+    ctx.fillStyle = hc;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.6;
+    if (cfg.hairStyle === "boy-mullet") {
+      ctx.beginPath();
+      ctx.moveTo(-26, -12);
+      ctx.quadraticCurveTo(-30, -42, 0, -44);
+      ctx.quadraticCurveTo(30, -42, 26, -12);
+      ctx.lineTo(22, 6);
+      ctx.lineTo(14, 0);
+      ctx.lineTo(-14, 0);
+      ctx.lineTo(-28, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (cfg.hairStyle === "boy-side-part" || cfg.hairStyle === "boy-bowl") {
+      ctx.beginPath();
+      ctx.arc(0, -21, 27, Math.PI * 0.88, Math.PI * 2.12);
+      ctx.lineTo(24, -6);
+      ctx.lineTo(-24, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Spiky crown / messy / spiky-up silhouette
+      ctx.beginPath();
+      ctx.moveTo(-26, -12);
+      ctx.lineTo(-34, -22);
+      ctx.lineTo(-25, -30);
+      ctx.lineTo(-31, -43);
+      ctx.lineTo(-17, -41);
+      ctx.lineTo(-12, -55);
+      ctx.lineTo(-1, -44);
+      ctx.lineTo(8, -57);
+      ctx.lineTo(14, -42);
+      ctx.lineTo(28, -45);
+      ctx.lineTo(22, -32);
+      ctx.lineTo(34, -24);
+      ctx.lineTo(26, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Face
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(2, -18, 23.5, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Eyes (facing slightly right, occasional blink)
+    const blink = (Math.sin(game.time * 1.4 + (cfg.id ? cfg.id.length : 1)) > 0.97);
+    const drawEye = (ex, ey, r) => {
+      if (blink) {
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(ex - r * 0.8, ey);
+        ctx.lineTo(ex + r * 0.8, ey);
+        ctx.stroke();
+        return;
+      }
+      ctx.fillStyle = "#f4f5f2";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
+      if (cfg.eyeStyle === "sleepy") {
+        ctx.beginPath();
+        ctx.arc(ex, ey, r, 0, Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.arc(ex + 2, ey + 2.5, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(ex, ey, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.arc(ex + 2.5, ey, cfg.eyeStyle === "determined" ? 2.2 : 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    drawEye(-3, -18, 7.8);
+    drawEye(14, -18, 7.8);
+    if (cfg.eyeStyle === "determined" && !blink) {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-10, -28); ctx.lineTo(3, -24);
+      ctx.moveTo(21, -28); ctx.lineTo(8, -24);
+      ctx.stroke();
+    }
+
+    // Nose & surprised "o" mouth
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.arc(6, -8, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(6, -2, 2.8, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Front bangs
+    ctx.fillStyle = hc;
+    ctx.beginPath();
+    ctx.moveTo(-22, -22);
+    ctx.quadraticCurveTo(0, -45, 25, -22);
+    ctx.lineTo(20, -30);
+    ctx.lineTo(13, -24);
+    ctx.lineTo(6, -33);
+    ctx.lineTo(0, -25);
+    ctx.lineTo(-8, -32);
+    ctx.lineTo(-15, -25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Hair highlight glint
+    if (cfg.hairStyle === "boy-side-part") {
+      ctx.strokeStyle = hh;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-2, -39);
+      ctx.quadraticCurveTo(10, -36, 18, -28);
+      ctx.stroke();
+    }
+
+    // Nón Lá hat with slight trailing wind tilt
+    if (cfg.nonLa) {
+      ctx.save();
+      ctx.translate(0, -35);
+      ctx.rotate(dash ? -0.14 : (onGround ? Math.sin(phase - 0.5) * 0.04 : 0.06));
+      ctx.fillStyle = "#e5c887";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-36, 4);
+      ctx.lineTo(0, -24);
+      ctx.lineTo(36, 4);
+      ctx.quadraticCurveTo(0, 12, -36, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#b89046";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-22, 5); ctx.lineTo(0, -22); ctx.lineTo(22, 5);
+      ctx.moveTo(-10, 7); ctx.lineTo(0, -22); ctx.lineTo(10, 7);
+      ctx.stroke();
+      ctx.strokeStyle = "#b52d28";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-24, -4);
+      ctx.quadraticCurveTo(0, 2, 24, -4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore(); // end head
+
+    // Front arm
+    drawArm(fArmAngle, 10, true);
+
+    ctx.restore(); // end upper body
+    ctx.restore(); // end rig
+  }
+
+  function drawGameScene() {
+    const canvas = $("#horror-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const sx = game.shake > 0 ? (Math.random() - 0.5) * game.shake * 1.4 : 0;
+    const sy = game.shake > 0 ? (Math.random() - 0.5) * game.shake * 1.4 : 0;
+
+    ctx.save(); ctx.translate(sx, sy);
+
+    // 1. Vietnamese Biome Background
+    drawBiomeBackground(ctx, W, H);
+
+    // 2. Jumping Platforms + Golden Nón Lá pickups
+    drawPlatforms(ctx);
+
+    // 3. Anime speed lines on dash or casting Q/E
+    if (game.dashTimer > 0 || game.speedLinesTimer > 0) {
+      const intense = game.speedLinesTimer > 0;
+      ctx.strokeStyle = intense ? "rgba(255, 232, 165, 0.62)" : "rgba(255, 232, 165, 0.36)";
+      ctx.lineWidth = intense ? 3 : 2;
+      const cnt = intense ? 18 : 8;
+      for (let i = 0; i < cnt; i++) {
+        const ly = 24 + ((i * 23) % (H - 48));
+        const lx = ((game.time * (intense ? 2600 : 1800) + i * 170) % W);
+        ctx.beginPath(); ctx.moveTo(W - lx, ly); ctx.lineTo(W - lx - (intense ? 150 : 90), ly); ctx.stroke();
+      }
+    }
+
+    // 4. Telegraphs
+    const b = game.boss;
+    if (b.telegraph && b.telegraph.type === "laser") {
+      const ly = game.groundY - 34;
+      ctx.fillStyle = `rgba(255, 65, 85, ${0.22 + Math.sin(game.time * 40) * 0.14})`;
+      ctx.fillRect(0, ly - 14, b.x - 40, 28);
+      ctx.strokeStyle = "#ff8590"; ctx.lineWidth = 2; ctx.setLineDash([14, 8]);
+      ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(b.x - 40, ly); ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    // 5. Squad Allies
+    game.allies.forEach((a) => {
+      if (!a.alive) return;
+      const aCfg = squad.find((m) => m.id === a.id) || squad[0];
+      const aPhase = game.scrollX * 0.052 + a.seed;
+      const aHeight = Math.max(0, game.groundY - a.y);
+      ctx.fillStyle = "rgba(0,0,0,0.42)";
+      ctx.beginPath(); ctx.ellipse(a.x, game.groundY + 3, Math.max(9, 20 - aHeight * 0.05), 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      if (a.invuln > 0 && Math.floor(a.invuln * 20) % 2 === 0) ctx.globalAlpha = 0.5;
+      drawCharacterRig(ctx, aCfg, {
+        scale: 0.84,
+        phase: aPhase,
+        onGround: a.onGround,
+        vy: a.vy,
+        recoil: a.recoil || 0,
+        shootPose: a.shootCd > 1.3 ? 0.2 : 0,
+        sx: a.sx || 1,
+        sy: a.sy || 1
+      });
+      ctx.restore();
+      const barY = a.y - 114;
+      ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(a.x - 20, barY, 40, 5);
+      ctx.fillStyle = "#79b879"; ctx.fillRect(a.x - 19, barY + 1, 38 * Math.max(0, a.hp / a.maxHp), 3);
+    });
+
+    // 6. Player & Dash afterimages (Articulated running/jumping/shooting rig!)
+    const lCfg = squad[0];
+    const pPhase = game.scrollX * 0.054;
+    game.afterimages.forEach((ai) => {
+      ctx.save();
+      ctx.globalAlpha = ai.alpha * 0.42;
+      ctx.translate(ai.x, ai.y);
+      drawCharacterRig(ctx, lCfg, {
+        scale: 1.02,
+        phase: pPhase - 0.5,
+        onGround: game.onGround,
+        vy: game.vy,
+        dash: true,
+        sx: 1.12,
+        sy: 0.9
+      });
+      ctx.restore();
+    });
+
+    const pHeight = Math.max(0, game.groundY - game.py);
+    ctx.fillStyle = "rgba(0,0,0,0.48)";
+    ctx.beginPath(); ctx.ellipse(game.px, game.groundY + 3, Math.max(12, 28 - pHeight * 0.055), 6.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(game.px, game.py);
+    if (game.invuln > 0 && Math.floor(game.invuln * 20) % 2 === 0) ctx.globalAlpha = 0.55;
+    drawCharacterRig(ctx, lCfg, {
+      scale: 1.02,
+      phase: pPhase,
+      onGround: game.onGround,
+      vy: game.vy,
+      dash: game.dashTimer > 0,
+      recoil: game.shootRecoil,
+      shootPose: game.shootTimer,
+      sx: game.scaleX,
+      sy: game.scaleY
+    });
+    ctx.restore();
+
+    if (game.parryRing > 0) {
+      const p = 1 - game.parryRing / 0.22;
+      ctx.save(); ctx.translate(game.px + 20, game.py - 50);
+      ctx.strokeStyle = `rgba(242, 207, 91, ${1 - p})`; ctx.lineWidth = 8 - p * 5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(0, 0, 38 + p * 28, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. Boss
+    drawBoss(ctx, b);
+
+    // 8. Laser & Rain Beams
+    if (game.laser) {
+      const ly = game.laser.y;
+      const bw = 26 * Math.min(1, (game.laser.timer / game.laser.maxTimer) * 2.5);
+      ctx.fillStyle = "rgba(255, 60, 85, 0.35)"; ctx.fillRect(0, ly - bw * 1.4, b.x - 40, bw * 2.8);
+      ctx.fillStyle = "#ff4e6a"; ctx.fillRect(0, ly - bw * 0.75, b.x - 40, bw * 1.5);
+      ctx.fillStyle = "#fff5f7"; ctx.fillRect(0, ly - bw * 0.32, b.x - 40, bw * 0.64);
+    }
+
+    // 8b. Player Q Slash Waves (Anime crescent blade)
+    game.slashWaves.forEach((sw) => {
+      ctx.save();
+      ctx.translate(sw.x, sw.y);
+      ctx.shadowColor = "#ff5a36";
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = "#c4302a";
+      ctx.lineWidth = 18;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(-28, 0, sw.r, -Math.PI * 0.44, Math.PI * 0.44); ctx.stroke();
+      ctx.strokeStyle = "#f2cf5b";
+      ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.arc(-22, 0, sw.r * 0.98, -Math.PI * 0.42, Math.PI * 0.42); ctx.stroke();
+      ctx.strokeStyle = "#fff9e0";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(-18, 0, sw.r * 0.95, -Math.PI * 0.36, Math.PI * 0.36); ctx.stroke();
+      ctx.restore();
+    });
+
+    // 8c. Player E Ultimate Beam (Rồng Lửa Lạc Hồng)
+    if (game.dragonBeam) {
+      const db = game.dragonBeam;
+      const alpha = Math.min(1, (db.timer / db.maxTimer) * 2.2);
+      const startX = game.px + 34;
+      const endX = b.x + 28;
+      const by = b.y;
+      const w = 44 * alpha + Math.sin(game.time * 48) * 6;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "rgba(196, 48, 42, 0.55)";
+      ctx.lineWidth = w * 1.9;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(startX, db.y); ctx.lineTo(endX, by); ctx.stroke();
+      ctx.strokeStyle = "#ff8533";
+      ctx.lineWidth = w * 1.15;
+      ctx.beginPath(); ctx.moveTo(startX, db.y); ctx.lineTo(endX, by); ctx.stroke();
+      ctx.strokeStyle = "#fff5cc";
+      ctx.lineWidth = w * 0.52;
+      ctx.beginPath(); ctx.moveTo(startX, db.y); ctx.lineTo(endX, by); ctx.stroke();
+      for (let k = 0; k < 5; k++) {
+        const t = ((game.time * 3.2 + k * 0.2) % 1);
+        const rx = startX + (endX - startX) * t;
+        const ry = db.y + (by - db.y) * t;
+        ctx.strokeStyle = "#f2cf5b";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(rx, ry, 10, w * 0.85, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.translate(endX - 18, by);
+      ctx.fillStyle = "#f2cf5b";
+      ctx.strokeStyle = "#c4302a";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(34, 0);
+      ctx.lineTo(-10, -28);
+      ctx.lineTo(-32, -14);
+      ctx.lineTo(-14, 0);
+      ctx.lineTo(-32, 18);
+      ctx.lineTo(-6, 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#c4302a";
+      ctx.beginPath(); ctx.arc(4, -8, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // 9. Projectiles
+    game.projectiles.forEach((p) => {
+      if (p.trail.length > 1) {
+        ctx.save(); ctx.strokeStyle = p.color; ctx.lineCap = "round";
+        for (let i = 1; i < p.trail.length; i++) {
+          const frac = i / p.trail.length;
+          ctx.globalAlpha = frac * 0.5;
+          ctx.lineWidth = (p.kind === "orb" ? 18 : 6) * frac;
+          ctx.beginPath(); ctx.moveTo(p.trail[i - 1].x, p.trail[i - 1].y); ctx.lineTo(p.trail[i].x, p.trail[i].y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (p.kind === "arrow") {
+        ctx.save(); ctx.translate(p.x, p.y); ctx.fillStyle = "#ff4e47";
+        ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(14, -9); ctx.lineTo(8, 0); ctx.lineTo(14, 9); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#ffe6e0"; ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(6, -3); ctx.lineTo(6, 3); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      } else if (p.kind === "orb") {
+        const nearParry = p.owner === "boss" && Math.hypot(p.x - (game.px + 30), p.y - (game.py - 48)) < 110;
+        const og = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.r + 18);
+        og.addColorStop(0, "#ffffff"); og.addColorStop(0.35, p.color); og.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = og; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 18, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(game.time * 5);
+        ctx.strokeStyle = nearParry ? "#f2cf5b" : "#fff"; ctx.lineWidth = nearParry ? 3.5 : 2;
+        ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(0, 0, p.r * 0.92, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.restore();
+        if (nearParry) { ctx.fillStyle = "#f2cf5b"; ctx.font = "bold 11px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText("PHẢN ĐÒN!", p.x, p.y - p.r - 12); }
+      } else {
+        ctx.save(); ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.kind === "ally-shot" ? 10 : 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(p.x + 2, p.y, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    // 10. Shockwaves, Particles & Float Texts
+    game.shockwaves.forEach((sw) => {
+      const a = Math.max(0, sw.life / sw.maxLife);
+      ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = sw.color; ctx.lineWidth = sw.lw * a;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    });
+    game.particles.forEach((pt) => {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    game.floatTexts.forEach((ft) => {
+      ctx.save(); ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = `800 ${ft.size}px Inter, sans-serif`; ctx.textAlign = "center";
+      ctx.strokeStyle = "#0e0c0a"; ctx.lineWidth = 4; ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore();
+    });
+
+    // 11. Boss HP Bar & Biome Transition Banner
+    const barW = 420, barH = 16, barX = (W - barW) / 2, barY = 16;
+    ctx.fillStyle = "rgba(12, 10, 14, 0.9)"; ctx.strokeStyle = "#f2cf5b"; ctx.lineWidth = 1.8;
+    ctx.fillRect(barX, barY, barW, barH); ctx.strokeRect(barX, barY, barW, barH);
+    ctx.fillStyle = "#f2e7dc"; ctx.fillRect(barX + 2, barY + 2, (barW - 4) * Math.max(0, b.displayHp / b.maxHp), barH - 4);
+    const hpGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+    hpGrad.addColorStop(0, "#9c2824"); hpGrad.addColorStop(1, "#e65b53");
+    ctx.fillStyle = hpGrad; ctx.fillRect(barX + 2, barY + 2, (barW - 4) * Math.max(0, b.hp / b.maxHp), barH - 4);
+    ctx.fillStyle = "#fff3d6"; ctx.font = "bold 11.5px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`YÊU MA CUNG THỦ #${game.bossLevel}  •  ${Math.max(0, Math.round(b.hp))}/${b.maxHp}`, W / 2, barY + 32);
+
+    if (b.labelTimer > 0 && b.lastSkillLabel) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, b.labelTimer * 2);
+      ctx.font = "800 13px Inter, sans-serif"; ctx.fillStyle = "#ff857d";
+      ctx.strokeStyle = "#120d0d"; ctx.lineWidth = 3.5;
+      ctx.strokeText(b.lastSkillLabel, W / 2, barY + 52); ctx.fillText(b.lastSkillLabel, W / 2, barY + 52);
+      ctx.restore();
+    }
+
+    if (game.bannerTimer > 0 && game.bannerText) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, game.bannerTimer * 1.4);
+      ctx.fillStyle = "rgba(18, 12, 10, 0.78)";
+      ctx.fillRect(W / 2 - 220, 148, 440, 44);
+      ctx.strokeStyle = "#f2cf5b"; ctx.lineWidth = 2;
+      ctx.strokeRect(W / 2 - 220, 148, 440, 44);
+      ctx.fillStyle = "#f2cf5b"; ctx.font = "800 18px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(game.bannerText, W / 2, 176);
+      ctx.restore();
+    }
+
+    if (game.flicker > 0) {
+      ctx.fillStyle = `rgba(190, 35, 30, ${game.flicker * 0.7})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Anime Cut-In Banner Flash when casting Q / E
+    if (game.cutIn) {
+      const ci = game.cutIn;
+      const p = 1 - ci.timer / ci.maxTimer;
+      const slide = p < 0.2 ? (1 - p / 0.2) * -140 : (p > 0.78 ? ((p - 0.78) / 0.22) * 140 : 0);
+      const a = p > 0.78 ? 1 - (p - 0.78) / 0.22 : Math.min(1, p * 6);
+      ctx.save();
+      ctx.globalAlpha = a * 0.94;
+      ctx.translate(W / 2 + slide, 108);
+      ctx.rotate(-0.045);
+      ctx.fillStyle = "#16120e";
+      ctx.fillRect(-W, -32, W * 2, 64);
+      ctx.fillStyle = ci.accent;
+      ctx.fillRect(-W, -34, W * 2, 5);
+      ctx.fillRect(-W, 29, W * 2, 5);
+      ctx.font = "900 32px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.strokeStyle = "#090705";
+      ctx.lineWidth = 7;
+      ctx.strokeText(ci.title, 0, 2);
+      ctx.fillStyle = ci.color;
+      ctx.fillText(ci.title, 0, 2);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // ==================== VIEW SWITCH & EVENTS ====================
+  function switchView(v) {
+    currentView = v;
+    $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+    $$(".view-section").forEach((s) => s.classList.toggle("active", s.id === `view-${v}`));
+    if (v !== "game") stopGameLoop();
+    if (v === "lobby") renderLobby();
+    if (v === "game") {
+      game.biomeIdx = Number($("#start-biome-select").value) || 0;
+      preloadSquadSprites();
+      updateGameHud();
+      drawGameScene();
+    }
+  }
+
+  $$(".nav-btn").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+  $("#start-biome-select").addEventListener("change", (e) => {
+    selectedBiomeIdx = Number(e.target.value) || 0;
+    renderLobby();
+  });
+
+  $("#btn-copy-room").addEventListener("click", () => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(roomCode).then(() => showToast(`Đã sao chép ${roomCode}`)).catch(() => showToast(roomCode));
+    } else showToast(`Mã phòng: ${roomCode}`);
+  });
+
+  $("#btn-new-room").addEventListener("click", () => {
+    roomCode = "VN-" + String(Math.floor(1000 + Math.random() * 9000));
+    renderLobby(); showToast(`Đã tạo phòng mới: ${roomCode}`);
+  });
+
+  $("#btn-start-boss").addEventListener("click", () => { switchView("game"); startGame(); });
+
+  $("#btn-invite-add").addEventListener("click", () => {
+    const inp = $("#input-invite-name");
+    const name = (inp.value || "").trim();
+    inp.value = ""; addMember(name);
+  });
+
+  $("#btn-fill-squad").addEventListener("click", () => { while (squad.length < MAX_SQUAD) addMember(""); });
+  $("#btn-clear-squad").addEventListener("click", () => { squad = [squad[0]]; renderLobby(); showToast("Đã giải tán các thành viên phụ"); });
+
+  $("#squad-slots").addEventListener("click", (e) => {
+    const kickBtn = e.target.closest("button[data-kick]");
+    if (kickBtn) {
+      const id = kickBtn.dataset.kick;
+      squad = squad.filter((m) => m.id !== id);
+      renderLobby(); showToast("Đã mời thành viên ra khỏi tổ đội"); return;
+    }
+    if (e.target.closest("button[data-quick-add]")) addMember("");
+  });
+
+  $("#btn-game-play").addEventListener("click", startGame);
+  $("#btn-game-back").addEventListener("click", () => switchView("lobby"));
+  $("#btn-game-lobby-ov").addEventListener("click", () => switchView("lobby"));
+  $("#btn-game-mute").addEventListener("click", () => {
+    gameMuted = !gameMuted;
+    $("#btn-game-mute").textContent = `Âm thanh: ${gameMuted ? "Tắt" : "Bật"}`;
+  });
+
+  $("#horror-canvas").addEventListener("mousedown", () => { if (currentView === "game" && gameRunning) doAttack(); });
+  $("#btn-touch-drop").addEventListener("click", doDrop);
+  $("#btn-touch-jump").addEventListener("click", doJump);
+  $("#btn-touch-dash").addEventListener("click", doDash);
+  $("#btn-touch-attack").addEventListener("click", doAttack);
+  $("#btn-touch-q").addEventListener("click", doSkillQ);
+  $("#btn-touch-e").addEventListener("click", doSkillE);
+
+  document.addEventListener("keydown", (e) => {
+    if (currentView !== "game") return;
+    if (["Space", "ArrowUp", "KeyW"].includes(e.code)) {
+      e.preventDefault();
+      if (!gameRunning && !$("#game-overlay").classList.contains("hidden")) startGame();
+      else doJump();
+    } else if (["ArrowDown", "KeyS"].includes(e.code)) {
+      e.preventDefault(); doDrop();
+    } else if (["KeyJ", "KeyF", "KeyZ"].includes(e.code)) {
+      e.preventDefault(); doAttack();
+    } else if (["ShiftLeft", "ShiftRight", "KeyK"].includes(e.code)) {
+      e.preventDefault(); doDash();
+    } else if (e.code === "KeyQ") {
+      e.preventDefault(); doSkillQ();
+    } else if (e.code === "KeyE") {
+      e.preventDefault(); doSkillE();
+    }
+  });
+
+  renderLobby();
+  preloadSquadSprites();
+})();
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, set, update, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDebcrlgZxTjh3XJASSimrjhT0efnEufVM",
+    authDomain: "tru-ma-dat-viet.firebaseapp.com",
+    databaseURL: "DÁN_LINK_REALTIME_DATABASE_VÀO_ĐÂY",
+    projectId: "tru-ma-dat-viet",
+    storageBucket: "tru-ma-dat-viet.firebasestorage.app",
+    messagingSenderId: "992513691355",
+    appId: "1:992513691355:web:0de6cf1c73191e8388c6fe"
+  };
+
+  if (firebaseConfig.databaseURL.startsWith("https://")) {
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const myId = "p_" + Math.random().toString(36).slice(2, 8);
+
+    window.joinRoomOnline = (roomCode, playerName) => {
+      const myRef = ref(db, `rooms/${roomCode}/players/${myId}`);
+      set(myRef, { name: playerName, y: 356, hp: 100, updatedAt: Date.now() });
+      onDisconnect(myRef).remove();
+      onValue(ref(db, `rooms/${roomCode}/players`), (snap) => {
+        console.log("Người chơi trong phòng:", snap.val());
+      });
+    };
+
+    window.syncPlayerOnline = (roomCode, y, hp) => {
+      update(ref(db, `rooms/${roomCode}/players/${myId}`), {
+        y, hp, updatedAt: Date.now()
+      });
+    };
+
+    console.log("Đã kết nối Firebase Realtime Database!");
+  } else {
+    console.warn("Chưa dán databaseURL Firebase — đang chạy chế độ offline/local.");
+  }
+</script>
+</body>
+</html>
