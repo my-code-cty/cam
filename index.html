@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CamBridge — Biến điện thoại thành Webcam cho PC</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      margin: 0;
+      min-height: 100vh;
+    }
+    .grid-overlay {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+      background-size: 33.333% 33.333%;
+    }
+    .obs-clean header,
+    .obs-clean .obs-hide {
+      display: none !important;
+    }
+    .obs-clean main {
+      padding: 0 !important;
+      max-width: 100% !important;
+    }
+    .obs-clean #pc-stage-wrapper {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      border-radius: 0 !important;
+      border: none !important;
+      height: 100vh !important;
+      width: 100vw !important;
+    }
+    .obs-clean #obs-exit-pill {
+      display: flex !important;
+    }
+    input[type="range"] {
+      accent-color: #10b981;
+    }
+    .tab-btn {
+      transition: all 0.15s ease;
+    }
+    .toast-enter {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Exit OBS Clean View floating pill -->
+  <button id="obs-exit-pill" type="button"
+    class="hidden fixed top-4 right-4 z-[60] items-center gap-2 px-3.5 py-2 rounded-full bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/80 text-xs font-medium text-zinc-200 backdrop-blur-md shadow-lg transition">
+    <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+    Thoát chế độ OBS (Esc)
+  </button>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-950/60">
+          <i data-lucide="video" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="hidden sm:block leading-tight">
+          <div class="font-bold text-sm tracking-tight text-white">CamBridge</div>
+          <div class="text-[11px] text-zinc-400">Phone → PC WebRTC Cam</div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center bg-zinc-900/90 p-1 rounded-xl border border-zinc-800 overflow-x-auto max-w-full">
+        <button type="button" data-tab="pc"
+          class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap bg-zinc-800 text-white shadow-sm">
+          <i data-lucide="monitor" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+          <span>PC Nhận</span>
+        </button>
+        <button type="button" data-tab="phone"
+          class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap text-zinc-400 hover:text-zinc-200">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+          <span>Điện thoại Phát</span>
+        </button>
+        <button type="button" data-tab="p2p"
+          class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap text-zinc-400 hover:text-zinc-200">
+          <i data-lucide="link-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+          <span>Ghép nối P2P</span>
+        </button>
+      </nav>
+
+      <!-- Live Status Badge -->
+      <div id="global-status"
+        class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-300 shrink-0">
+        <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="status-text">Chế độ Demo sẵn sàng</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+
+    <!-- ==================== TAB 1: PC RECEIVER ==================== -->
+    <section id="view-pc" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Video Stage Column -->
+        <div class="lg:col-span-8 space-y-3">
+          <div id="pc-stage-wrapper"
+            class="relative w-full aspect-video bg-black rounded-2xl border border-zinc-800 overflow-hidden shadow-2xl flex items-center justify-center">
+            <!-- Incoming Remote WebRTC Video -->
+            <video id="pc-video" autoplay playsinline muted
+              class="hidden w-full h-full object-contain transition-transform duration-200"></video>
+
+            <!-- Demo / Animated Virtual Camera Canvas -->
+            <canvas id="demo-canvas" width="1280" height="720"
+              class="w-full h-full object-contain transition-transform duration-200"></canvas>
+
+            <!-- Freeze Frame Canvas Overlay -->
+            <canvas id="freeze-canvas"
+              class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none"></canvas>
+
+            <!-- Rule of Thirds Grid -->
+            <div id="pc-grid" class="hidden absolute inset-0 grid-overlay pointer-events-none"></div>
+
+            <!-- HUD Stats Overlay -->
+            <div id="pc-hud" class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-sm border border-white/10 text-[11px] font-medium text-white">
+                <span id="hud-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="hud-source">DEMO SIGNAL</span>
+              </span>
+              <span id="hud-res" class="px-2 py-1 rounded-lg bg-black/65 backdrop-blur-sm border border-white/10 text-[11px] font-mono text-zinc-200">
+                1280×720
+              </span>
+              <span id="hud-fps" class="px-2 py-1 rounded-lg bg-black/65 backdrop-blur-sm border border-white/10 text-[11px] font-mono text-emerald-300">
+                30 FPS
+              </span>
+            </div>
+
+            <!-- Freeze indicator -->
+            <div id="freeze-badge"
+              class="hidden absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-amber-500/90 text-zinc-950 text-[11px] font-semibold tracking-wide">
+              ĐÃ ĐÓNG BĂNG
+            </div>
+          </div>
+
+          <!-- PC Quick Action Toolbar -->
+          <div class="obs-hide flex flex-wrap items-center justify-between gap-2 bg-zinc-900/80 border border-zinc-800 rounded-2xl p-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btn-local-cam" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                <span id="btn-local-cam-label">Bật Webcam máy này</span>
+              </button>
+              <button id="btn-mirror" type="button" title="Lật ngang"
+                class="tool-btn inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition border border-zinc-700/60">
+                <i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Lật</span>
+              </button>
+              <button id="btn-rotate" type="button" title="Xoay 90 độ"
+                class="tool-btn inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition border border-zinc-700/60">
+                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Xoay <span id="rotate-deg">0°</span></span>
+              </button>
+              <button id="btn-grid" type="button" title="Lưới bố cục 3x3"
+                class="tool-btn inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition border border-zinc-700/60">
+                <i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Lưới</span>
+              </button>
+              <button id="btn-freeze" type="button" title="Đóng băng khung hình"
+                class="tool-btn inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition border border-zinc-700/60">
+                <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Đóng băng</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btn-snapshot" type="button" title="Chụp ảnh màn hình"
+                class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition border border-zinc-700/60">
+                <i data-lucide="aperture" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Chụp</span>
+              </button>
+              <button id="btn-obs-clean" type="button" title="Chế độ sạch sẽ cho OBS Browser Source"
+                class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-medium transition">
+                <i data-lucide="cast" class="w-3.5 h-3.5"></i>
+                <span>Chế độ OBS</span>
+              </button>
+              <button id="btn-fullscreen" type="button" title="Toàn màn hình"
+                class="inline-flex items-center justify-center p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition border border-zinc-700/60">
+                <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact OBS Setup Note -->
+          <div class="obs-hide bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
+                <i data-lucide="info" class="w-3.5 h-3.5 text-emerald-400"></i>
+                Cách dùng làm camera cho Zoom / Google Meet / Discord
+              </div>
+              <p class="text-xs text-zinc-400 leading-relaxed">
+                Nhấn <strong class="text-zinc-200">Chế độ OBS</strong> để ẩn toàn bộ thanh công cụ, sau đó thêm cửa sổ hoặc trang này vào
+                <strong class="text-zinc-200">OBS Studio</strong> và bật <strong class="text-zinc-200">Start Virtual Camera</strong>.
+              </p>
+            </div>
+            <button id="btn-jump-p2p" type="button"
+              class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-emerald-300 transition">
+              Kết nối điện thoại thật
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Control Sidebar -->
+        <aside class="obs-hide lg:col-span-4 space-y-4">
+
+          <!-- Pairing Card -->
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="qr-code" class="w-4 h-4 text-emerald-400"></i>
+                Mã phòng ghép nối
+              </h2>
+              <button id="btn-new-room" type="button"
+                class="text-[11px] font-medium text-zinc-400 hover:text-emerald-400 flex items-center gap-1 transition">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                Tạo mới
+              </button>
+            </div>
+
+            <div class="flex items-center gap-3.5 bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3">
+              <div id="room-visual-code"
+                class="w-20 h-20 rounded-xl bg-white p-1.5 shrink-0 flex items-center justify-center shadow-inner"
+                aria-label="Mã kết nối trực quan"></div>
+              <div class="space-y-1.5 min-w-0 flex-1">
+                <div class="text-[11px] text-zinc-400 uppercase tracking-wider font-medium">Room ID</div>
+                <div id="room-code-display" class="text-lg font-mono font-bold tracking-widest text-emerald-400">
+                  CB-4829
+                </div>
+                <button id="btn-copy-room" type="button"
+                  class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 rounded-lg transition">
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                  Sao chép mã
+                </button>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-zinc-400 leading-relaxed">
+              Mở file này trên tab khác (hoặc trên điện thoại) và chuyển sang mục <strong class="text-zinc-200">Ghép nối P2P</strong> để trao đổi tín hiệu WebRTC không cần server trung gian.
+            </p>
+          </div>
+
+          <!-- Image Adjustments Card -->
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-400"></i>
+                Chỉnh màu &amp; ánh sáng
+              </h2>
+              <button id="btn-reset-filters" type="button"
+                class="text-[11px] font-medium text-zinc-400 hover:text-white transition">
+                Đặt lại
+              </button>
+            </div>
+
+            <!-- Presets -->
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-preset="normal" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-600/20 text-emerald-300 border border-emerald-500/40">Gốc</button>
+              <button type="button" data-preset="bright" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60 hover:bg-zinc-700">Sáng rõ</button>
+              <button type="button" data-preset="cinema" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60 hover:bg-zinc-700">Điện ảnh</button>
+              <button type="button" data-preset="bw" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60 hover:bg-zinc-700">Đen trắng</button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div class="space-y-1">
+                <div class="flex justify-between text-zinc-300">
+                  <span>Độ sáng (Brightness)</span>
+                  <span id="val-brightness" class="font-mono text-zinc-400">100%</span>
+                </div>
+                <input id="filter-brightness" type="range" min="50" max="160" value="100" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-zinc-300">
+                  <span>Tương phản (Contrast)</span>
+                  <span id="val-contrast" class="font-mono text-zinc-400">100%</span>
+                </div>
+                <input id="filter-contrast" type="range" min="50" max="170" value="100" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-zinc-300">
+                  <span>Bão hòa màu (Saturation)</span>
+                  <span id="val-saturate" class="font-mono text-zinc-400">100%</span>
+                </div>
+                <input id="filter-saturate" type="range" min="0" max="200" value="100" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-zinc-300">
+                  <span>Thu phóng số (Zoom)</span>
+                  <span id="val-zoom" class="font-mono text-zinc-400">1.0×</span>
+                </div>
+                <input id="filter-zoom" type="range" min="100" max="250" value="100" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Aspect & HUD toggle -->
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-medium text-zinc-200">Hiện thông số HUD</div>
+              <div class="text-[11px] text-zinc-400">FPS, độ phân giải &amp; nguồn video</div>
+            </div>
+            <button id="btn-toggle-hud" type="button" role="switch" aria-checked="true"
+              class="relative inline-flex h-6 w-11 items-center rounded-full bg-emerald-600 transition-colors">
+              <span id="hud-switch-knob" class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-6"></span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PHONE SENDER ==================== -->
+    <section id="view-phone" class="hidden space-y-5">
+      <div class="max-w-3xl mx-auto space-y-4">
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl overflow-hidden">
+          <div class="p-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Camera phát từ điện thoại (Sender)</h2>
+              <p class="text-xs text-zinc-400">Chọn độ phân giải, ống kính và tạo kết nối gửi sang PC.</p>
+            </div>
+            <span id="phone-state-badge" class="px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 text-[11px] font-medium">
+              Chưa mở camera
+            </span>
+          </div>
+
+          <div class="relative bg-black aspect-video sm:aspect-[16/9] flex items-center justify-center overflow-hidden">
+            <video id="phone-video" autoplay playsinline muted class="hidden w-full h-full object-contain"></video>
+            <div id="phone-placeholder" class="text-center p-6 space-y-3">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500">
+                <i data-lucide="camera-off" class="w-7 h-7"></i>
+              </div>
+              <div class="space-y-1">
+                <div class="text-sm font-medium text-zinc-200">Camera đang tắt</div>
+                <p class="text-xs text-zinc-400 max-w-sm mx-auto">
+                  Nhấn nút bên dưới để cấp quyền mở camera trước/sau. Trên điện thoại thật, nên chạy qua HTTPS để Safari/Chrome cho phép truy cập camera.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sender Controls -->
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-zinc-900/60 border-t border-zinc-800">
+            <div class="space-y-1">
+              <label for="phone-facing" class="text-[11px] font-medium text-zinc-400">Ống kính</label>
+              <select id="phone-facing"
+                class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500">
+                <option value="environment">Camera sau (Back)</option>
+                <option value="user">Camera trước (Selfie)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1">
+              <label for="phone-res" class="text-[11px] font-medium text-zinc-400">Độ phân giải</label>
+              <select id="phone-res"
+                class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500">
+                <option value="1280x720" selected>HD 720p (1280×720)</option>
+                <option value="1920x1080">Full HD 1080p</option>
+                <option value="640x480">SD 480p (Tiết kiệm pin)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1">
+              <label for="phone-fps" class="text-[11px] font-medium text-zinc-400">Tốc độ khung hình</label>
+              <select id="phone-fps"
+                class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500">
+                <option value="30" selected>30 FPS (Ổn định)</option>
+                <option value="60">60 FPS (Mượt)</option>
+                <option value="24">24 FPS (Điện ảnh)</option>
+              </select>
+            </div>
+
+            <div class="flex items-end">
+              <button id="btn-phone-toggle" type="button"
+                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                <i data-lucide="video" class="w-4 h-4"></i>
+                <span id="btn-phone-toggle-label">Bật Camera phát</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="px-4 py-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="inline-flex items-center gap-2 text-zinc-300 cursor-pointer">
+                <input id="chk-audio" type="checkbox" class="rounded border-zinc-600 bg-zinc-800 accent-emerald-500" />
+                Gửi kèm micro
+              </label>
+              <label class="inline-flex items-center gap-2 text-zinc-300 cursor-pointer">
+                <input id="chk-wakelock" type="checkbox" class="rounded border-zinc-600 bg-zinc-800 accent-emerald-500" />
+                Giữ sáng màn hình (Wake Lock)
+              </label>
+            </div>
+            <button id="btn-phone-to-p2p" type="button"
+              class="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-medium transition">
+              Tạo mã Offer gửi PC
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SERVERLESS P2P PAIRING ==================== -->
+    <section id="view-p2p" class="hidden space-y-5">
+      <div class="max-w-4xl mx-auto space-y-4">
+
+        <!-- Intro Card -->
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <h2 class="text-sm sm:text-base font-semibold text-white">Ghép nối WebRTC P2P không cần Server</h2>
+            <p class="text-xs text-zinc-400 leading-relaxed max-w-xl">
+              Trình duyệt tự trao đổi <strong class="text-zinc-200">SDP Offer / Answer</strong> trực tiếp. Bạn có thể copy/paste thủ công giữa 2 thiết bị, hoặc mở file HTML này ở 2 tab cùng trình duyệt để tự đồng bộ qua <code class="px-1.5 py-0.5 rounded bg-zinc-800 text-emerald-300">BroadcastChannel</code>.
+            </p>
+          </div>
+          <button id="btn-demo-loopback" type="button"
+            class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-lg shadow-indigo-950/50">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            Chạy thử Demo Loopback
+          </button>
+        </div>
+
+        <!-- Two Columns: Sender vs Receiver -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          <!-- Column A: Phone (Offerer) -->
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-bold">1</span>
+                <h3 class="text-sm font-semibold text-white">Bên Điện thoại (Tạo Offer)</h3>
+              </div>
+              <span id="sender-rtc-state" class="text-[11px] font-mono text-zinc-400">idle</span>
+            </div>
+
+            <button id="btn-create-offer" type="button"
+              class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              Tạo SDP Offer từ Camera
+            </button>
+
+            <div class="space-y-1">
+              <div class="flex justify-between items-center text-[11px] text-zinc-400">
+                <span>Offer (gửi sang PC):</span>
+                <button id="btn-copy-offer" type="button" class="text-emerald-400 hover:text-emerald-300">Copy</button>
+              </div>
+              <textarea id="txt-offer-out" rows="4" readonly placeholder="Nhấn 'Tạo SDP Offer' để sinh mã..."
+                class="w-full rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none resize-none"></textarea>
+            </div>
+
+            <div class="space-y-1">
+              <label for="txt-answer-in" class="text-[11px] text-zinc-400 block">Dán Answer từ PC vào đây:</label>
+              <textarea id="txt-answer-in" rows="4" placeholder="Dán chuỗi JSON Answer..."
+                class="w-full rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+            </div>
+
+            <button id="btn-apply-answer" type="button"
+              class="w-full py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-medium transition">
+              Hoàn tất kết nối (Apply Answer)
+            </button>
+          </div>
+
+          <!-- Column B: PC (Answerer) -->
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-bold">2</span>
+                <h3 class="text-sm font-semibold text-white">Bên PC (Nhận &amp; Tạo Answer)</h3>
+              </div>
+              <span id="receiver-rtc-state" class="text-[11px] font-mono text-zinc-400">idle</span>
+            </div>
+
+            <div class="space-y-1">
+              <label for="txt-offer-in" class="text-[11px] text-zinc-400 block">Dán Offer từ Điện thoại vào đây:</label>
+              <textarea id="txt-offer-in" rows="4" placeholder="Dán chuỗi JSON Offer..."
+                class="w-full rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+            </div>
+
+            <button id="btn-create-answer" type="button"
+              class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="reply" class="w-3.5 h-3.5"></i>
+              Nhận Offer &amp; Tạo SDP Answer
+            </button>
+
+            <div class="space-y-1">
+              <div class="flex justify-between items-center text-[11px] text-zinc-400">
+                <span>Answer (gửi lại Điện thoại):</span>
+                <button id="btn-copy-answer" type="button" class="text-indigo-400 hover:text-indigo-300">Copy</button>
+              </div>
+              <textarea id="txt-answer-out" rows="4" readonly placeholder="Mã Answer sẽ xuất hiện tại đây..."
+                class="w-full rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none resize-none"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connection Log -->
+        <div class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
+              <i data-lucide="terminal" class="w-3.5 h-3.5 text-zinc-400"></i>
+              Nhật ký kết nối
+            </span>
+            <button id="btn-clear-log" type="button" class="text-[11px] text-zinc-500 hover:text-zinc-300">Xóa log</button>
+          </div>
+          <div id="rtc-log" class="h-28 overflow-y-auto bg-zinc-950 border border-zinc-800/80 rounded-xl p-2.5 font-mono text-[11px] text-zinc-400 space-y-1">
+            <div>[System] Sẵn sàng. Chọn tab hoặc thử Demo Loopback.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (() => {
+      // ---------- State ----------
+      const state = {
+        activeTab: 'pc',
+        roomCode: generateRoomCode(),
+        mirror: false,
+        rotate: 0,
+        grid: false,
+        freeze: false,
+        showHud: true,
+        sourceMode: 'demo', // 'demo' | 'local' | 'webrtc'
+        filters: { brightness: 100, contrast: 100, saturate: 100, zoom: 100 },
+        localStream: null,
+        phoneStream: null,
+        wakeLock: null,
+        senderPC: null,
+        receiverPC: null,
+        channel: null,
+        demoRafId: null,
+        demoFrameCount: 0,
+        lastFpsTime: performance.now(),
+        measuredFps: 30
+      };
+
+      const ICE_CONFIG = {
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+      };
+
+      // ---------- DOM Shortcuts ----------
+      const $ = (id) => document.getElementById(id);
+
+      // ---------- Utility: Toast & Log ----------
+      function showToast(message, type = 'info') {
+        const container = $('toast-container');
+        const colors = {
+          info: 'bg-zinc-900 border-zinc-700 text-zinc-100',
+          success: 'bg-emerald-950/95 border-emerald-700/80 text-emerald-100',
+          warn: 'bg-amber-950/95 border-amber-700/80 text-amber-100',
+          error: 'bg-rose-950/95 border-rose-700/80 text-rose-100'
+        };
+        const el = document.createElement('div');
+        el.className = `toast-enter pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(6px)';
+          el.style.transition = 'all 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function addLog(msg) {
+        const log = $('rtc-log');
+        const time = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+        const line = document.createElement('div');
+        line.textContent = `[${time}] ${msg}`;
+        log.appendChild(line);
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function copyText(text, label = 'Đã sao chép!') {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(label, 'success')).catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(label, 'success');
+        } catch {
+          showToast('Không thể sao chép tự động, hãy nhấn Ctrl+C', 'warn');
+        }
+        ta.remove();
+      }
+
+      // ---------- Room Code & Deterministic SVG Pattern ----------
+      function generateRoomCode() {
+        const num = Math.floor(1000 + Math.random() * 9000);
+        return `CB-${num}`;
+      }
+
+      function renderRoomVisual(code) {
+        const size = 9;
+        let seed = 0;
+        for (let i = 0; i < code.length; i++) seed = (seed * 31 + code.charCodeAt(i)) >>> 0;
+        const nextRand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+
+        let rects = '';
+        const isFinder = (r, c) =>
+          (r < 3 && c < 3) || (r < 3 && c >= size - 3) || (r >= size - 3 && c < 3);
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            let filled = false;
+            if (isFinder(r, c)) {
+              const lr = r >= size - 3 ? r - (size - 3) : r;
+              const lc = c >= size - 3 ? c - (size - 3) : c;
+              filled = (lr === 0 || lr === 2 || lc === 0 || lc === 2 || (lr === 1 && lc === 1));
+            } else {
+              filled = nextRand() > 0.45;
+            }
+            if (filled) {
+              rects += `<rect x="${c}" y="${r}" width="0.96" height="0.96" rx="0.18" fill="#09090b" />`;
+            }
+          }
+        }
+        $('room-visual-code').innerHTML = `<svg viewBox="0 0 ${size} ${size}" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+        $('room-code-display').textContent = code;
+      }
+
+      // ---------- Status Update ----------
+      function updateGlobalStatus(mode, text) {
+        const dot = $('status-dot');
+        const label = $('status-text');
+        const hudDot = $('hud-dot');
+        const hudSource = $('hud-source');
+        label.textContent = text;
+
+        if (mode === 'webrtc') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          hudDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+          hudSource.textContent = 'WEBRTC P2P';
+        } else if (mode === 'local') {
+          dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+          hudDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400';
+          hudSource.textContent = 'LOCAL WEBCAM';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          hudDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+          hudSource.textContent = 'DEMO SIGNAL';
+        }
+      }
+
+      // ---------- Tab Navigation ----------
+      function switchTab(tab) {
+        state.activeTab = tab;
+        ['pc', 'phone', 'p2p'].forEach((t) => {
+          $(`view-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tab;
+          btn.className = active
+            ? 'tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap bg-zinc-800 text-white shadow-sm'
+            : 'tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap text-zinc-400 hover:text-zinc-200';
+        });
+      }
+
+      // ---------- Apply Visual Filters & Transform ----------
+      function applyVisualEffects() {
+        const { brightness, contrast, saturate, zoom } = state.filters;
+        const filterStr = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%)`;
+        const scaleX = (state.mirror ? -1 : 1) * (zoom / 100);
+        const scaleY = zoom / 100;
+        const transformStr = `rotate(${state.rotate}deg) scale(${scaleX}, ${scaleY})`;
+
+        const targets = [$('pc-video'), $('demo-canvas'), $('freeze-canvas')];
+        targets.forEach((el) => {
+          el.style.filter = filterStr;
+          el.style.transform = transformStr;
+        });
+
+        $('val-brightness').textContent = `${brightness}%`;
+        $('val-contrast').textContent = `${contrast}%`;
+        $('val-saturate').textContent = `${saturate}%`;
+        $('val-zoom').textContent = `${(zoom / 100).toFixed(1)}×`;
+        $('rotate-deg').textContent = `${state.rotate}°`;
+
+        $('btn-mirror').classList.toggle('border-emerald-500/70', state.mirror);
+        $('btn-mirror').classList.toggle('text-emerald-300', state.mirror);
+        $('btn-grid').classList.toggle('border-emerald-500/70', state.grid);
+        $('btn-grid').classList.toggle('text-emerald-300', state.grid);
+        $('pc-grid').classList.toggle('hidden', !state.grid);
+      }
+
+      // ---------- Animated Studio Demo Feed ----------
+      function drawDemoFrame(now) {
+        if (state.sourceMode === 'demo' && !state.freeze) {
+          const canvas = $('demo-canvas');
+          const ctx = canvas.getContext('2d');
+          const w = canvas.width;
+          const h = canvas.height;
+          const t = now * 0.001;
+
+          // Deep studio gradient background
+          const grad = ctx.createRadialGradient(
+            w * (0.5 + Math.sin(t * 0.5) * 0.12),
+            h * (0.45 + Math.cos(t * 0.4) * 0.08),
+            60,
+            w * 0.5,
+            h * 0.5,
+            w * 0.72
+          );
+          grad.addColorStop(0, '#0f3f3a');
+          grad.addColorStop(0.48, '#0b1929');
+          grad.addColorStop(1, '#09090b');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+
+          // Subtle moving scan grid
+          ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+          ctx.lineWidth = 1;
+          const step = 64;
+          const offset = (t * 16) % step;
+          for (let x = offset; x < w; x += step) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+          }
+          for (let y = offset; y < h; y += step) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+
+          // Center lens reticle rings
+          const cx = w / 2;
+          const cy = h / 2 - 12;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 120 + Math.sin(t * 2) * 5, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.rotate(t * 0.25);
+          ctx.setLineDash([12, 16]);
+          ctx.strokeStyle = 'rgba(99, 102, 241, 0.45)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 152, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          // Phone icon silhouette
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.beginPath();
+          ctx.roundRect(cx - 32, cy - 52, 64, 104, 12);
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 3;
+          ctx.fillStyle = 'rgba(9, 9, 11, 0.8)';
+          ctx.fill();
+          ctx.stroke();
+
+          // Animated lens dot inside phone
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.arc(cx, cy - 22, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#d1fae5';
+          ctx.beginPath();
+          ctx.arc(cx - 3, cy - 25, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Audio / Signal bars at bottom of phone
+          for (let i = 0; i < 5; i++) {
+            const barH = 8 + Math.abs(Math.sin(t * 3 + i * 0.8)) * 18;
+            ctx.fillStyle = 'rgba(52, 211, 153, 0.8)';
+            ctx.fillRect(cx - 19 + i * 9, cy + 36 - barH, 5, barH);
+          }
+
+          // Center Labels
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f4f4f5';
+          ctx.font = '600 28px Inter, sans-serif';
+          ctx.fillText(`CamBridge • ${state.roomCode}`, cx, cy + 210);
+
+          const ts = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '500 18px monospace';
+          ctx.fillText(`ĐANG CHỜ TÍN HIỆU ĐIỆN THOẠI  •  ${ts}`, cx, cy + 244);
+
+          // Corner framing brackets
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 3;
+          const m = 48, len = 36;
+          [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]].forEach(([px, py, dx, dy]) => {
+            ctx.beginPath();
+            ctx.moveTo(px + dx * len, py);
+            ctx.lineTo(px, py);
+            ctx.lineTo(px, py + dy * len);
+            ctx.stroke();
+          });
+
+          // FPS tracking
+          state.demoFrameCount++;
+          if (now - state.lastFpsTime >= 1000) {
+            state.measuredFps = state.demoFrameCount;
+            state.demoFrameCount = 0;
+            state.lastFpsTime = now;
+            $('hud-fps').textContent = `${state.measuredFps} FPS`;
+          }
+        }
+        state.demoRafId = requestAnimationFrame(drawDemoFrame);
+      }
+
+      // ---------- PC Video Source Switching ----------
+      function showVideoStream(stream, mode) {
+        const video = $('pc-video');
+        const demo = $('demo-canvas');
+        if (stream) {
+          video.srcObject = stream;
+          video.classList.remove('hidden');
+          demo.classList.add('hidden');
+          state.sourceMode = mode;
+          video.onloadedmetadata = () => {
+            $('hud-res').textContent = `${video.videoWidth}×${video.videoHeight}`;
+          };
+          if (mode === 'webrtc') {
+            updateGlobalStatus('webrtc', 'Đã kết nối WebRTC P2P');
+          } else {
+            updateGlobalStatus('local', 'Đang dùng Webcam máy này');
+          }
+        } else {
+          video.srcObject = null;
+          video.classList.add('hidden');
+          demo.classList.remove('hidden');
+          state.sourceMode = 'demo';
+          $('hud-res').textContent = '1280×720';
+          updateGlobalStatus('demo', 'Chế độ Demo sẵn sàng');
+        }
+      }
+
+      // ---------- Local PC Webcam Test ----------
+      async function toggleLocalCam() {
+        if (state.localStream) {
+          state.localStream.getTracks().forEach((t) => t.stop());
+          state.localStream = null;
+          $('btn-local-cam-label').textContent = 'Bật Webcam máy này';
+          showVideoStream(null, 'demo');
+          showToast('Đã tắt webcam, quay về tín hiệu Demo.');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Trình duyệt không hỗ trợ mở camera ở môi trường này.', 'error');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          state.localStream = stream;
+          $('btn-local-cam-label').textContent = 'Tắt Webcam';
+          showVideoStream(stream, 'local');
+          showToast('Đã bật webcam máy này!', 'success');
+        } catch (err) {
+          showToast(`Không mở được camera: ${err.message || 'bị từ chối quyền'}`, 'warn');
+        }
+      }
+
+      // ---------- Freeze Frame & Snapshot ----------
+      function getActiveDrawSource() {
+        if (state.sourceMode === 'demo') {
+          return { el: $('demo-canvas'), w: $('demo-canvas').width, h: $('demo-canvas').height };
+        }
+        const v = $('pc-video');
+        return { el: v, w: v.videoWidth || 1280, h: v.videoHeight || 720 };
+      }
+
+      function toggleFreeze() {
+        state.freeze = !state.freeze;
+        const freezeCanvas = $('freeze-canvas');
+        if (state.freeze) {
+          const { el, w, h } = getActiveDrawSource();
+          freezeCanvas.width = w;
+          freezeCanvas.height = h;
+          freezeCanvas.getContext('2d').drawImage(el, 0, 0, w, h);
+          freezeCanvas.classList.remove('hidden');
+          $('freeze-badge').classList.remove('hidden');
+          $('btn-freeze').classList.add('border-amber-500/70', 'text-amber-300');
+          showToast('Đã đóng băng khung hình.');
+        } else {
+          freezeCanvas.classList.add('hidden');
+          $('freeze-badge').classList.add('hidden');
+          $('btn-freeze').classList.remove('border-amber-500/70', 'text-amber-300');
+        }
+      }
+
+      function takeSnapshot() {
+        const { el, w, h } = getActiveDrawSource();
+        const out = document.createElement('canvas');
+        out.width = w;
+        out.height = h;
+        const ctx = out.getContext('2d');
+        const { brightness, contrast, saturate, zoom } = state.filters;
+        ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%)`;
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate((state.rotate * Math.PI) / 180);
+        ctx.scale((state.mirror ? -1 : 1) * (zoom / 100), zoom / 100);
+        ctx.drawImage(state.freeze ? $('freeze-canvas') : el, -w / 2, -h / 2, w, h);
+
+        const a = document.createElement('a');
+        a.href = out.toDataURL('image/png');
+        a.download = `cambridge-${state.roomCode}-${Date.now()}.png`;
+        a.click();
+        showToast('Đã lưu ảnh chụp PNG!', 'success');
+      }
+
+      // ---------- Phone Sender Camera ----------
+      async function togglePhoneCamera() {
+        const btnLabel = $('btn-phone-toggle-label');
+        const badge = $('phone-state-badge');
+        if (state.phoneStream) {
+          state.phoneStream.getTracks().forEach((t) => t.stop());
+          state.phoneStream = null;
+          $('phone-video').srcObject = null;
+          $('phone-video').classList.add('hidden');
+          $('phone-placeholder').classList.remove('hidden');
+          btnLabel.textContent = 'Bật Camera phát';
+          badge.textContent = 'Chưa mở camera';
+          badge.className = 'px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 text-[11px] font-medium';
+          if (state.wakeLock) {
+            try { await state.wakeLock.release(); } catch {}
+            state.wakeLock = null;
+          }
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Trình duyệt không hỗ trợ camera ở chế độ này.', 'error');
+          return;
+        }
+        const [w, h] = $('phone-res').value.split('x').map(Number);
+        const fps = Number($('phone-fps').value);
+        const facing = $('phone-facing').value;
+        const audio = $('chk-audio').checked;
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: facing },
+              width: { ideal: w },
+              height: { ideal: h },
+              frameRate: { ideal: fps }
+            },
+            audio
+          });
+          state.phoneStream = stream;
+          const pv = $('phone-video');
+          pv.srcObject = stream;
+          pv.classList.remove('hidden');
+          $('phone-placeholder').classList.add('hidden');
+          btnLabel.textContent = 'Tắt Camera phát';
+          badge.textContent = 'Đang phát camera';
+          badge.className = 'px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-medium border border-emerald-500/30';
+          addLog(`Camera điện thoại đã sẵn sàng (${w}x${h} @ ${fps}fps).`);
+          showToast('Đã mở camera phát!', 'success');
+
+          if ($('chk-wakelock').checked && 'wakeLock' in navigator) {
+            try {
+              state.wakeLock = await navigator.wakeLock.request('screen');
+              addLog('Đã bật Wake Lock giữ sáng màn hình.');
+            } catch {
+              addLog('Không bật được Wake Lock trên trình duyệt này.');
+            }
+          }
+        } catch (err) {
+          showToast(`Không mở được camera: ${err.message || 'cần cấp quyền'}`, 'warn');
+          addLog(`Lỗi camera điện thoại: ${err.message}`);
+        }
+      }
+
+      // ---------- WebRTC Signaling (Manual + BroadcastChannel) ----------
+      function initBroadcastChannel() {
+        if (!('BroadcastChannel' in window)) return;
+        state.channel = new BroadcastChannel('cambridge_webrtc_v1');
+        state.channel.onmessage = (ev) => {
+          const msg = ev.data || {};
+          if (msg.type === 'offer' && msg.sdp) {
+            $('txt-offer-in').value = msg.sdp;
+            addLog('Nhận được SDP Offer tự động từ tab khác!');
+            showToast('Đã nhận Offer từ tab bên kia!', 'info');
+          } else if (msg.type === 'answer' && msg.sdp) {
+            $('txt-answer-in').value = msg.sdp;
+            addLog('Nhận được SDP Answer tự động từ tab khác!');
+            showToast('Đã nhận Answer từ tab bên kia!', 'info');
+          }
+        };
+      }
+
+      function waitForIceComplete(pc) {
+        return new Promise((resolve) => {
+          if (pc.iceGatheringState === 'complete') return resolve();
+          const timeout = setTimeout(resolve, 2500);
+          pc.onicegatheringstatechange = () => {
+            if (pc.iceGatheringState === 'complete') {
+              clearTimeout(timeout);
+              resolve();
+            }
+          };
+        });
+      }
+
+      async function createOfferFlow(streamOverride = null) {
+        let stream = streamOverride || state.phoneStream;
+        if (!stream) {
+          stream = $('demo-canvas').captureStream(30);
+          addLog('Chưa bật camera điện thoại — tạm dùng luồng Demo Canvas để tạo Offer.');
+        }
+        if (state.senderPC) state.senderPC.close();
+        const pc = new RTCPeerConnection(ICE_CONFIG);
+        state.senderPC = pc;
+
+        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+        pc.onconnectionstatechange = () => {
+          $('sender-rtc-state').textContent = pc.connectionState;
+          addLog(`[Sender] WebRTC state: ${pc.connectionState}`);
+        };
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await waitForIceComplete(pc);
+
+        const sdpJson = JSON.stringify(pc.localDescription);
+        $('txt-offer-out').value = sdpJson;
+        if (state.channel) state.channel.postMessage({ type: 'offer', sdp: sdpJson });
+        addLog('Đã tạo SDP Offer thành công.');
+        showToast('Đã tạo SDP Offer!', 'success');
+        return sdpJson;
+      }
+
+      async function createAnswerFlow(offerJsonOverride = null) {
+        const raw = offerJsonOverride || $('txt-offer-in').value.trim();
+        if (!raw) {
+          showToast('Hãy dán SDP Offer từ Điện thoại trước.', 'warn');
+          return null;
+        }
+        let offerDesc;
+        try {
+          offerDesc = JSON.parse(raw);
+        } catch {
+          showToast('Chuỗi Offer không hợp lệ (sai định dạng JSON).', 'error');
+          return null;
+        }
+        if (state.receiverPC) state.receiverPC.close();
+        const pc = new RTCPeerConnection(ICE_CONFIG);
+        state.receiverPC = pc;
+
+        pc.ontrack = (event) => {
+          const [remoteStream] = event.streams;
+          if (remoteStream) {
+            showVideoStream(remoteStream, 'webrtc');
+            addLog('Đã nhận luồng video WebRTC P2P thành công!');
+            showToast('Kết nối WebRTC thành công!', 'success');
+          }
+        };
+        pc.onconnectionstatechange = () => {
+          $('receiver-rtc-state').textContent = pc.connectionState;
+          addLog(`[Receiver] WebRTC state: ${pc.connectionState}`);
+        };
+
+        await pc.setRemoteDescription(offerDesc);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await waitForIceComplete(pc);
+
+        const answerJson = JSON.stringify(pc.localDescription);
+        $('txt-answer-out').value = answerJson;
+        if (state.channel) state.channel.postMessage({ type: 'answer', sdp: answerJson });
+        addLog('Đã tạo SDP Answer thành công.');
+        showToast('Đã tạo SDP Answer!', 'success');
+        return answerJson;
+      }
+
+      async function applyAnswerFlow(answerJsonOverride = null) {
+        const raw = answerJsonOverride || $('txt-answer-in').value.trim();
+        if (!state.senderPC || !raw) {
+          showToast('Cần tạo Offer trước và dán SDP Answer hợp lệ.', 'warn');
+          return;
+        }
+        try {
+          const desc = JSON.parse(raw);
+          await state.senderPC.setRemoteDescription(desc);
+          addLog('Đã áp dụng SDP Answer — đang thiết lập kết nối P2P...');
+          showToast('Đã hoàn tất bắt tay WebRTC!', 'success');
+        } catch (err) {
+          showToast(`Answer không hợp lệ: ${err.message}`, 'error');
+        }
+      }
+
+      async function runDemoLoopback() {
+        try {
+          addLog('Bắt đầu chạy thử Demo WebRTC Loopback nội bộ...');
+          const demoStream = state.phoneStream || $('demo-canvas').captureStream(30);
+          const offerSdp = await createOfferFlow(demoStream);
+          $('txt-offer-in').value = offerSdp;
+          const answerSdp = await createAnswerFlow(offerSdp);
+          $('txt-answer-in').value = answerSdp;
+          await applyAnswerFlow(answerSdp);
+          switchTab('pc');
+        } catch (err) {
+          addLog(`Lỗi Demo Loopback: ${err.message}`);
+          showToast('Trình duyệt chặn loopback WebRTC, hãy thử trên tab thường.', 'warn');
+        }
+      }
+
+      // ---------- OBS Clean Mode & Fullscreen ----------
+      function setObsClean(enabled) {
+        document.body.classList.toggle('obs-clean', enabled);
+      }
+
+      function toggleFullscreen() {
+        const wrapper = $('pc-stage-wrapper');
+        if (!document.fullscreenElement) {
+          wrapper.requestFullscreen?.().catch(() => {
+            setObsClean(true);
+            showToast('Đã bật chế độ toàn khung hình.', 'info');
+          });
+        } else {
+          document.exitFullscreen?.();
+        }
+      }
+
+      // ---------- Event Listeners ----------
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      $('btn-jump-p2p').addEventListener('click', () => switchTab('p2p'));
+      $('btn-phone-to-p2p').addEventListener('click', () => switchTab('p2p'));
+      $('btn-local-cam').addEventListener('click', toggleLocalCam);
+      $('btn-phone-toggle').addEventListener('click', togglePhoneCamera);
+
+      $('btn-mirror').addEventListener('click', () => { state.mirror = !state.mirror; applyVisualEffects(); });
+      $('btn-rotate').addEventListener('click', () => { state.rotate = (state.rotate + 90) % 360; applyVisualEffects(); });
+      $('btn-grid').addEventListener('click', () => { state.grid = !state.grid; applyVisualEffects(); });
+      $('btn-freeze').addEventListener('click', toggleFreeze);
+      $('btn-snapshot').addEventListener('click', takeSnapshot);
+      $('btn-obs-clean').addEventListener('click', () => setObsClean(true));
+      $('obs-exit-pill').addEventListener('click', () => setObsClean(false));
+      $('btn-fullscreen').addEventListener('click', toggleFullscreen);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('obs-clean')) {
+          setObsClean(false);
+        }
+      });
+
+      $('btn-new-room').addEventListener('click', () => {
+        state.roomCode = generateRoomCode();
+        renderRoomVisual(state.roomCode);
+        showToast(`Đã tạo mã phòng mới: ${state.roomCode}`, 'success');
+      });
+
+      $('btn-copy-room').addEventListener('click', () => copyText(state.roomCode, `Đã sao chép ${state.roomCode}`));
+
+      // Filters
+      ['brightness', 'contrast', 'saturate', 'zoom'].forEach((key) => {
+        $(`filter-${key}`).addEventListener('input', (e) => {
+          state.filters[key] = Number(e.target.value);
+          applyVisualEffects();
+        });
+      });
+
+      $('btn-reset-filters').addEventListener('click', () => {
+        state.filters = { brightness: 100, contrast: 100, saturate: 100, zoom: 100 };
+        ['brightness', 'contrast', 'saturate', 'zoom'].forEach((k) => { $(`filter-${k}`).value = 100; });
+        applyVisualEffects();
+        highlightPreset('normal');
+      });
+
+      const PRESETS = {
+        normal: { brightness: 100, contrast: 100, saturate: 100 },
+        bright: { brightness: 118, contrast: 106, saturate: 108 },
+        cinema: { brightness: 96, contrast: 122, saturate: 125 },
+        bw: { brightness: 105, contrast: 128, saturate: 0 }
+      };
+
+      function highlightPreset(activeName) {
+        document.querySelectorAll('.preset-btn').forEach((b) => {
+          const isAct = b.dataset.preset === activeName;
+          b.className = isAct
+            ? 'preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-600/20 text-emerald-300 border border-emerald-500/40'
+            : 'preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60 hover:bg-zinc-700';
+        });
+      }
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          state.filters.brightness = p.brightness;
+          state.filters.contrast = p.contrast;
+          state.filters.saturate = p.saturate;
+          $('filter-brightness').value = p.brightness;
+          $('filter-contrast').value = p.contrast;
+          $('filter-saturate').value = p.saturate;
+          applyVisualEffects();
+          highlightPreset(btn.dataset.preset);
+        });
+      });
+
+      // HUD Toggle
+      $('btn-toggle-hud').addEventListener('click', () => {
+        state.showHud = !state.showHud;
+        $('pc-hud').classList.toggle('hidden', !state.showHud);
+        $('btn-toggle-hud').setAttribute('aria-checked', String(state.showHud));
+        $('btn-toggle-hud').className = state.showHud
+          ? 'relative inline-flex h-6 w-11 items-center rounded-full bg-emerald-600 transition-colors'
+          : 'relative inline-flex h-6 w-11 items-center rounded-full bg-zinc-700 transition-colors';
+        $('hud-switch-knob').className = state.showHud
+          ? 'inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-6'
+          : 'inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1';
+      });
+
+      // WebRTC buttons
+      $('btn-create-offer').addEventListener('click', () => createOfferFlow());
+      $('btn-create-answer').addEventListener('click', () => createAnswerFlow());
+      $('btn-apply-answer').addEventListener('click', () => applyAnswerFlow());
+      $('btn-demo-loopback').addEventListener('click', runDemoLoopback);
+      $('btn-copy-offer').addEventListener('click', () => copyText($('txt-offer-out').value, 'Đã copy SDP Offer!'));
+      $('btn-copy-answer').addEventListener('click', () => copyText($('txt-answer-out').value, 'Đã copy SDP Answer!'));
+      $('btn-clear-log').addEventListener('click', () => { $('rtc-log').innerHTML = ''; });
+
+      // ---------- Init ----------
+      if (window.lucide && window.lucide.createIcons) {
+        window.lucide.createIcons();
+      }
+      renderRoomVisual(state.roomCode);
+      applyVisualEffects();
+      initBroadcastChannel();
+      state.demoRafId = requestAnimationFrame(drawDemoFrame);
+    })();
+  </script>
+</body>
+</html>
