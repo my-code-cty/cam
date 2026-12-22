@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
@@ -6,6 +6,8 @@
   <title>CamBridge — Biến điện thoại thành Webcam cho PC</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -44,18 +46,18 @@
     .obs-clean #obs-exit-pill {
       display: flex !important;
     }
-    input[type="range"] {
-      accent-color: #10b981;
-    }
-    .tab-btn {
-      transition: all 0.15s ease;
-    }
-    .toast-enter {
-      animation: toastIn 0.22s ease-out forwards;
-    }
+    input[type="range"] { accent-color: #10b981; }
+    .tab-btn { transition: all 0.15s ease; }
+    .toast-enter { animation: toastIn 0.22s ease-out forwards; }
     @keyframes toastIn {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+    #qr-container img, #qr-container canvas {
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 6px;
+      display: block;
     }
   </style>
 </head>
@@ -71,18 +73,16 @@
   <!-- Header -->
   <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <!-- Brand -->
       <div class="flex items-center gap-2.5 shrink-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-950/60">
           <i data-lucide="video" class="w-5 h-5 text-white"></i>
         </div>
         <div class="hidden sm:block leading-tight">
           <div class="font-bold text-sm tracking-tight text-white">CamBridge</div>
-          <div class="text-[11px] text-zinc-400">Phone → PC WebRTC Cam</div>
+          <div class="text-[11px] text-zinc-400">Quét QR → Kết nối tức thì</div>
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
       <nav class="flex items-center bg-zinc-900/90 p-1 rounded-xl border border-zinc-800 overflow-x-auto max-w-full">
         <button type="button" data-tab="pc"
           class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap bg-zinc-800 text-white shadow-sm">
@@ -94,18 +94,12 @@
           <i data-lucide="smartphone" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
           <span>Điện thoại Phát</span>
         </button>
-        <button type="button" data-tab="p2p"
-          class="tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap text-zinc-400 hover:text-zinc-200">
-          <i data-lucide="link-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-          <span>Ghép nối P2P</span>
-        </button>
       </nav>
 
-      <!-- Live Status Badge -->
       <div id="global-status"
         class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-300 shrink-0">
         <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-        <span id="status-text">Chế độ Demo sẵn sàng</span>
+        <span id="status-text">Đang chờ điện thoại</span>
       </div>
     </div>
   </header>
@@ -120,25 +114,20 @@
         <div class="lg:col-span-8 space-y-3">
           <div id="pc-stage-wrapper"
             class="relative w-full aspect-video bg-black rounded-2xl border border-zinc-800 overflow-hidden shadow-2xl flex items-center justify-center">
-            <!-- Incoming Remote WebRTC Video -->
-            <video id="pc-video" autoplay playsinline muted
+            <video id="pc-video" autoplay playsinline
               class="hidden w-full h-full object-contain transition-transform duration-200"></video>
 
-            <!-- Demo / Animated Virtual Camera Canvas -->
             <canvas id="demo-canvas" width="1280" height="720"
               class="w-full h-full object-contain transition-transform duration-200"></canvas>
 
-            <!-- Freeze Frame Canvas Overlay -->
             <canvas id="freeze-canvas"
               class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none"></canvas>
 
-            <!-- Rule of Thirds Grid -->
             <div id="pc-grid" class="hidden absolute inset-0 grid-overlay pointer-events-none"></div>
 
-            <!-- HUD Stats Overlay -->
             <div id="pc-hud" class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-sm border border-white/10 text-[11px] font-medium text-white">
-                <span id="hud-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="hud-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                 <span id="hud-source">DEMO SIGNAL</span>
               </span>
               <span id="hud-res" class="px-2 py-1 rounded-lg bg-black/65 backdrop-blur-sm border border-white/10 text-[11px] font-mono text-zinc-200">
@@ -149,7 +138,6 @@
               </span>
             </div>
 
-            <!-- Freeze indicator -->
             <div id="freeze-badge"
               class="hidden absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-amber-500/90 text-zinc-950 text-[11px] font-semibold tracking-wide">
               ĐÃ ĐÓNG BĂNG
@@ -160,9 +148,9 @@
           <div class="obs-hide flex flex-wrap items-center justify-between gap-2 bg-zinc-900/80 border border-zinc-800 rounded-2xl p-2.5">
             <div class="flex flex-wrap items-center gap-1.5">
               <button id="btn-local-cam" type="button"
-                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition">
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 text-xs font-medium transition">
                 <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                <span id="btn-local-cam-label">Bật Webcam máy này</span>
+                <span id="btn-local-cam-label">Thử Webcam máy</span>
               </button>
               <button id="btn-mirror" type="button" title="Lật ngang"
                 class="tool-btn inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition border border-zinc-700/60">
@@ -192,7 +180,7 @@
                 <i data-lucide="aperture" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">Chụp</span>
               </button>
-              <button id="btn-obs-clean" type="button" title="Chế độ sạch sẽ cho OBS Browser Source"
+              <button id="btn-obs-clean" type="button" title="Chế độ sạch sẽ cho OBS"
                 class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-medium transition">
                 <i data-lucide="cast" class="w-3.5 h-3.5"></i>
                 <span>Chế độ OBS</span>
@@ -204,63 +192,67 @@
             </div>
           </div>
 
-          <!-- Compact OBS Setup Note -->
+          <!-- Quick 2-step guide -->
           <div class="obs-hide bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="space-y-1">
               <div class="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
-                <i data-lucide="info" class="w-3.5 h-3.5 text-emerald-400"></i>
-                Cách dùng làm camera cho Zoom / Google Meet / Discord
+                <i data-lucide="zap" class="w-3.5 h-3.5 text-emerald-400"></i>
+                Kết nối nhanh trong 3 giây (không cần copy/paste)
               </div>
               <p class="text-xs text-zinc-400 leading-relaxed">
-                Nhấn <strong class="text-zinc-200">Chế độ OBS</strong> để ẩn toàn bộ thanh công cụ, sau đó thêm cửa sổ hoặc trang này vào
-                <strong class="text-zinc-200">OBS Studio</strong> và bật <strong class="text-zinc-200">Start Virtual Camera</strong>.
+                Lấy điện thoại <strong class="text-zinc-200">quét mã QR bên phải</strong> (hoặc nhập mã 4 số ở tab Điện thoại Phát) rồi bấm <strong class="text-zinc-200">Kết nối &amp; Phát</strong>. Để đưa vào Zoom/Meet, bấm <strong class="text-zinc-200">Chế độ OBS</strong> và bật <strong class="text-zinc-200">Virtual Camera</strong> trong OBS.
               </p>
             </div>
-            <button id="btn-jump-p2p" type="button"
-              class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-emerald-300 transition">
-              Kết nối điện thoại thật
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
           </div>
         </div>
 
         <!-- Control Sidebar -->
         <aside class="obs-hide lg:col-span-4 space-y-4">
 
-          <!-- Pairing Card -->
-          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-3.5">
+          <!-- Fast QR Pairing Card -->
+          <div class="bg-zinc-900/80 border border-emerald-500/30 rounded-2xl p-4 space-y-3.5 shadow-lg shadow-emerald-950/20">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-semibold text-white flex items-center gap-2">
                 <i data-lucide="qr-code" class="w-4 h-4 text-emerald-400"></i>
-                Mã phòng ghép nối
+                Quét QR để kết nối
               </h2>
               <button id="btn-new-room" type="button"
                 class="text-[11px] font-medium text-zinc-400 hover:text-emerald-400 flex items-center gap-1 transition">
                 <i data-lucide="refresh-cw" class="w-3 h-3"></i>
-                Tạo mới
+                Đổi mã
               </button>
             </div>
 
-            <div class="flex items-center gap-3.5 bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3">
-              <div id="room-visual-code"
-                class="w-20 h-20 rounded-xl bg-white p-1.5 shrink-0 flex items-center justify-center shadow-inner"
-                aria-label="Mã kết nối trực quan"></div>
-              <div class="space-y-1.5 min-w-0 flex-1">
-                <div class="text-[11px] text-zinc-400 uppercase tracking-wider font-medium">Room ID</div>
-                <div id="room-code-display" class="text-lg font-mono font-bold tracking-widest text-emerald-400">
-                  CB-4829
+            <div class="flex items-center gap-4 bg-zinc-950/80 border border-zinc-800/80 rounded-xl p-3">
+              <div id="qr-container"
+                class="w-24 h-24 rounded-xl bg-white p-1.5 shrink-0 flex items-center justify-center shadow-inner"
+                aria-label="Mã QR kết nối nhanh"></div>
+              <div class="space-y-2 min-w-0 flex-1">
+                <div>
+                  <div class="text-[10px] text-zinc-400 uppercase tracking-wider font-medium">Mã phòng (Room Code)</div>
+                  <div id="room-code-display" class="text-2xl font-mono font-bold tracking-widest text-emerald-400">
+                    ----
+                  </div>
                 </div>
-                <button id="btn-copy-room" type="button"
-                  class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 rounded-lg transition">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Sao chép mã
-                </button>
+                <div class="flex flex-wrap gap-1.5">
+                  <button id="btn-copy-room" type="button"
+                    class="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-200 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 rounded-lg transition">
+                    <i data-lucide="copy" class="w-3 h-3"></i>
+                    Mã
+                  </button>
+                  <button id="btn-copy-link" type="button"
+                    class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300 hover:text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 px-2.5 py-1 rounded-lg transition">
+                    <i data-lucide="link" class="w-3 h-3"></i>
+                    Link mời
+                  </button>
+                </div>
               </div>
             </div>
 
-            <p class="text-[11px] text-zinc-400 leading-relaxed">
-              Mở file này trên tab khác (hoặc trên điện thoại) và chuyển sang mục <strong class="text-zinc-200">Ghép nối P2P</strong> để trao đổi tín hiệu WebRTC không cần server trung gian.
-            </p>
+            <div id="pc-peer-status" class="flex items-center gap-2 text-[11px] text-zinc-400">
+              <span id="pc-peer-dot" class="w-2 h-2 rounded-full bg-zinc-600"></span>
+              <span id="pc-peer-text">Đang khởi tạo kênh kết nối nhanh...</span>
+            </div>
           </div>
 
           <!-- Image Adjustments Card -->
@@ -276,7 +268,6 @@
               </button>
             </div>
 
-            <!-- Presets -->
             <div class="grid grid-cols-4 gap-1.5">
               <button type="button" data-preset="normal" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-600/20 text-emerald-300 border border-emerald-500/40">Gốc</button>
               <button type="button" data-preset="bright" class="preset-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60 hover:bg-zinc-700">Sáng rõ</button>
@@ -287,7 +278,7 @@
             <div class="space-y-3 text-xs">
               <div class="space-y-1">
                 <div class="flex justify-between text-zinc-300">
-                  <span>Độ sáng (Brightness)</span>
+                  <span>Độ sáng</span>
                   <span id="val-brightness" class="font-mono text-zinc-400">100%</span>
                 </div>
                 <input id="filter-brightness" type="range" min="50" max="160" value="100" class="w-full" />
@@ -295,7 +286,7 @@
 
               <div class="space-y-1">
                 <div class="flex justify-between text-zinc-300">
-                  <span>Tương phản (Contrast)</span>
+                  <span>Tương phản</span>
                   <span id="val-contrast" class="font-mono text-zinc-400">100%</span>
                 </div>
                 <input id="filter-contrast" type="range" min="50" max="170" value="100" class="w-full" />
@@ -303,7 +294,7 @@
 
               <div class="space-y-1">
                 <div class="flex justify-between text-zinc-300">
-                  <span>Bão hòa màu (Saturation)</span>
+                  <span>Bão hòa màu</span>
                   <span id="val-saturate" class="font-mono text-zinc-400">100%</span>
                 </div>
                 <input id="filter-saturate" type="range" min="0" max="200" value="100" class="w-full" />
@@ -311,7 +302,7 @@
 
               <div class="space-y-1">
                 <div class="flex justify-between text-zinc-300">
-                  <span>Thu phóng số (Zoom)</span>
+                  <span>Thu phóng (Zoom)</span>
                   <span id="val-zoom" class="font-mono text-zinc-400">1.0×</span>
                 </div>
                 <input id="filter-zoom" type="range" min="100" max="250" value="100" class="w-full" />
@@ -319,11 +310,11 @@
             </div>
           </div>
 
-          <!-- Aspect & HUD toggle -->
+          <!-- HUD toggle -->
           <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between gap-2">
             <div>
               <div class="text-xs font-medium text-zinc-200">Hiện thông số HUD</div>
-              <div class="text-[11px] text-zinc-400">FPS, độ phân giải &amp; nguồn video</div>
+              <div class="text-[11px] text-zinc-400">FPS, độ phân giải &amp; nguồn</div>
             </div>
             <button id="btn-toggle-hud" type="button" role="switch" aria-checked="true"
               class="relative inline-flex h-6 w-11 items-center rounded-full bg-emerald-600 transition-colors">
@@ -336,41 +327,53 @@
 
     <!-- ==================== TAB 2: PHONE SENDER ==================== -->
     <section id="view-phone" class="hidden space-y-5">
-      <div class="max-w-3xl mx-auto space-y-4">
-        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl overflow-hidden">
-          <div class="p-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+      <div class="max-w-2xl mx-auto space-y-4">
+
+        <!-- One-Tap Connect Card -->
+        <div class="bg-zinc-900/80 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-semibold text-white">Camera phát từ điện thoại (Sender)</h2>
-              <p class="text-xs text-zinc-400">Chọn độ phân giải, ống kính và tạo kết nối gửi sang PC.</p>
+              <h2 class="text-sm sm:text-base font-semibold text-white">Kết nối tới PC (1 chạm)</h2>
+              <p class="text-xs text-zinc-400">Nhập mã 4 số hiển thị trên màn hình PC hoặc quét QR từ PC.</p>
             </div>
             <span id="phone-state-badge" class="px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 text-[11px] font-medium">
-              Chưa mở camera
+              Sẵn sàng
             </span>
           </div>
 
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="input-target-code" type="text" maxlength="10" placeholder="VD: 4829" inputmode="numeric"
+              class="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-4 py-2.5 text-center sm:text-left font-mono text-lg font-bold tracking-[0.25em] text-emerald-400 uppercase focus:outline-none focus:border-emerald-500" />
+            <button id="btn-connect-send" type="button"
+              class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shadow-lg shadow-emerald-950/50 shrink-0">
+              <i data-lucide="radio" class="w-4 h-4"></i>
+              <span id="btn-connect-label">Kết nối &amp; Phát</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Phone Camera Preview & Settings -->
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl overflow-hidden">
           <div class="relative bg-black aspect-video sm:aspect-[16/9] flex items-center justify-center overflow-hidden">
             <video id="phone-video" autoplay playsinline muted class="hidden w-full h-full object-contain"></video>
-            <div id="phone-placeholder" class="text-center p-6 space-y-3">
-              <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500">
-                <i data-lucide="camera-off" class="w-7 h-7"></i>
+            <div id="phone-placeholder" class="text-center p-6 space-y-2">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500">
+                <i data-lucide="smartphone" class="w-6 h-6"></i>
               </div>
-              <div class="space-y-1">
-                <div class="text-sm font-medium text-zinc-200">Camera đang tắt</div>
-                <p class="text-xs text-zinc-400 max-w-sm mx-auto">
-                  Nhấn nút bên dưới để cấp quyền mở camera trước/sau. Trên điện thoại thật, nên chạy qua HTTPS để Safari/Chrome cho phép truy cập camera.
-                </p>
-              </div>
+              <div class="text-sm font-medium text-zinc-200">Xem trước camera điện thoại</div>
+              <p class="text-xs text-zinc-400 max-w-xs mx-auto">
+                Khi bấm <strong>Kết nối &amp; Phát</strong>, trình duyệt sẽ hỏi quyền camera và bắn hình thẳng về PC.
+              </p>
             </div>
           </div>
 
-          <!-- Sender Controls -->
-          <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-zinc-900/60 border-t border-zinc-800">
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-zinc-900/60 border-t border-zinc-800">
             <div class="space-y-1">
               <label for="phone-facing" class="text-[11px] font-medium text-zinc-400">Ống kính</label>
               <select id="phone-facing"
                 class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500">
-                <option value="environment">Camera sau (Back)</option>
-                <option value="user">Camera trước (Selfie)</option>
+                <option value="environment">Camera sau</option>
+                <option value="user">Camera trước</option>
               </select>
             </div>
 
@@ -378,167 +381,51 @@
               <label for="phone-res" class="text-[11px] font-medium text-zinc-400">Độ phân giải</label>
               <select id="phone-res"
                 class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500">
-                <option value="1280x720" selected>HD 720p (1280×720)</option>
+                <option value="1280x720" selected>HD 720p</option>
                 <option value="1920x1080">Full HD 1080p</option>
-                <option value="640x480">SD 480p (Tiết kiệm pin)</option>
+                <option value="640x480">SD 480p (Nhẹ pin)</option>
               </select>
             </div>
 
             <div class="space-y-1">
-              <label for="phone-fps" class="text-[11px] font-medium text-zinc-400">Tốc độ khung hình</label>
+              <label for="phone-fps" class="text-[11px] font-medium text-zinc-400">Khung hình</label>
               <select id="phone-fps"
                 class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500">
-                <option value="30" selected>30 FPS (Ổn định)</option>
-                <option value="60">60 FPS (Mượt)</option>
-                <option value="24">24 FPS (Điện ảnh)</option>
+                <option value="30" selected>30 FPS</option>
+                <option value="60">60 FPS</option>
+                <option value="24">24 FPS</option>
               </select>
-            </div>
-
-            <div class="flex items-end">
-              <button id="btn-phone-toggle" type="button"
-                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
-                <i data-lucide="video" class="w-4 h-4"></i>
-                <span id="btn-phone-toggle-label">Bật Camera phát</span>
-              </button>
             </div>
           </div>
 
           <div class="px-4 py-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-4">
               <label class="inline-flex items-center gap-2 text-zinc-300 cursor-pointer">
                 <input id="chk-audio" type="checkbox" class="rounded border-zinc-600 bg-zinc-800 accent-emerald-500" />
                 Gửi kèm micro
               </label>
               <label class="inline-flex items-center gap-2 text-zinc-300 cursor-pointer">
-                <input id="chk-wakelock" type="checkbox" class="rounded border-zinc-600 bg-zinc-800 accent-emerald-500" />
-                Giữ sáng màn hình (Wake Lock)
+                <input id="chk-wakelock" type="checkbox" checked class="rounded border-zinc-600 bg-zinc-800 accent-emerald-500" />
+                Giữ sáng màn hình
               </label>
             </div>
-            <button id="btn-phone-to-p2p" type="button"
-              class="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-medium transition">
-              Tạo mã Offer gửi PC
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            <button id="btn-switch-cam" type="button"
+              class="inline-flex items-center gap-1.5 text-zinc-300 hover:text-emerald-300 font-medium transition">
+              <i data-lucide="switch-camera" class="w-3.5 h-3.5"></i>
+              Đổi cam
             </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: SERVERLESS P2P PAIRING ==================== -->
-    <section id="view-p2p" class="hidden space-y-5">
-      <div class="max-w-4xl mx-auto space-y-4">
-
-        <!-- Intro Card -->
-        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="space-y-1">
-            <h2 class="text-sm sm:text-base font-semibold text-white">Ghép nối WebRTC P2P không cần Server</h2>
-            <p class="text-xs text-zinc-400 leading-relaxed max-w-xl">
-              Trình duyệt tự trao đổi <strong class="text-zinc-200">SDP Offer / Answer</strong> trực tiếp. Bạn có thể copy/paste thủ công giữa 2 thiết bị, hoặc mở file HTML này ở 2 tab cùng trình duyệt để tự đồng bộ qua <code class="px-1.5 py-0.5 rounded bg-zinc-800 text-emerald-300">BroadcastChannel</code>.
-            </p>
-          </div>
-          <button id="btn-demo-loopback" type="button"
-            class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-lg shadow-indigo-950/50">
-            <i data-lucide="zap" class="w-4 h-4"></i>
-            Chạy thử Demo Loopback
-          </button>
-        </div>
-
-        <!-- Two Columns: Sender vs Receiver -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-          <!-- Column A: Phone (Offerer) -->
-          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-bold">1</span>
-                <h3 class="text-sm font-semibold text-white">Bên Điện thoại (Tạo Offer)</h3>
-              </div>
-              <span id="sender-rtc-state" class="text-[11px] font-mono text-zinc-400">idle</span>
-            </div>
-
-            <button id="btn-create-offer" type="button"
-              class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
-              <i data-lucide="send" class="w-3.5 h-3.5"></i>
-              Tạo SDP Offer từ Camera
-            </button>
-
-            <div class="space-y-1">
-              <div class="flex justify-between items-center text-[11px] text-zinc-400">
-                <span>Offer (gửi sang PC):</span>
-                <button id="btn-copy-offer" type="button" class="text-emerald-400 hover:text-emerald-300">Copy</button>
-              </div>
-              <textarea id="txt-offer-out" rows="4" readonly placeholder="Nhấn 'Tạo SDP Offer' để sinh mã..."
-                class="w-full rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none resize-none"></textarea>
-            </div>
-
-            <div class="space-y-1">
-              <label for="txt-answer-in" class="text-[11px] text-zinc-400 block">Dán Answer từ PC vào đây:</label>
-              <textarea id="txt-answer-in" rows="4" placeholder="Dán chuỗi JSON Answer..."
-                class="w-full rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none focus:border-emerald-500 resize-none"></textarea>
-            </div>
-
-            <button id="btn-apply-answer" type="button"
-              class="w-full py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-medium transition">
-              Hoàn tất kết nối (Apply Answer)
-            </button>
-          </div>
-
-          <!-- Column B: PC (Answerer) -->
-          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-bold">2</span>
-                <h3 class="text-sm font-semibold text-white">Bên PC (Nhận &amp; Tạo Answer)</h3>
-              </div>
-              <span id="receiver-rtc-state" class="text-[11px] font-mono text-zinc-400">idle</span>
-            </div>
-
-            <div class="space-y-1">
-              <label for="txt-offer-in" class="text-[11px] text-zinc-400 block">Dán Offer từ Điện thoại vào đây:</label>
-              <textarea id="txt-offer-in" rows="4" placeholder="Dán chuỗi JSON Offer..."
-                class="w-full rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
-            </div>
-
-            <button id="btn-create-answer" type="button"
-              class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
-              <i data-lucide="reply" class="w-3.5 h-3.5"></i>
-              Nhận Offer &amp; Tạo SDP Answer
-            </button>
-
-            <div class="space-y-1">
-              <div class="flex justify-between items-center text-[11px] text-zinc-400">
-                <span>Answer (gửi lại Điện thoại):</span>
-                <button id="btn-copy-answer" type="button" class="text-indigo-400 hover:text-indigo-300">Copy</button>
-              </div>
-              <textarea id="txt-answer-out" rows="4" readonly placeholder="Mã Answer sẽ xuất hiện tại đây..."
-                class="w-full rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none resize-none"></textarea>
-            </div>
-          </div>
-        </div>
-
-        <!-- Connection Log -->
-        <div class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-              <i data-lucide="terminal" class="w-3.5 h-3.5 text-zinc-400"></i>
-              Nhật ký kết nối
-            </span>
-            <button id="btn-clear-log" type="button" class="text-[11px] text-zinc-500 hover:text-zinc-300">Xóa log</button>
-          </div>
-          <div id="rtc-log" class="h-28 overflow-y-auto bg-zinc-950 border border-zinc-800/80 rounded-xl p-2.5 font-mono text-[11px] text-zinc-400 space-y-1">
-            <div>[System] Sẵn sàng. Chọn tab hoặc thử Demo Loopback.</div>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     (() => {
-      // ---------- State ----------
+      const PEER_PREFIX = 'cambridge-v1-';
+
       const state = {
         activeTab: 'pc',
         roomCode: generateRoomCode(),
@@ -552,23 +439,36 @@
         localStream: null,
         phoneStream: null,
         wakeLock: null,
-        senderPC: null,
-        receiverPC: null,
-        channel: null,
+        pcPeer: null,
+        senderPeer: null,
+        activeCall: null,
         demoRafId: null,
         demoFrameCount: 0,
         lastFpsTime: performance.now(),
         measuredFps: 30
       };
 
-      const ICE_CONFIG = {
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
-      };
-
-      // ---------- DOM Shortcuts ----------
       const $ = (id) => document.getElementById(id);
 
-      // ---------- Utility: Toast & Log ----------
+      function generateRoomCode() {
+        return String(Math.floor(1000 + Math.random() * 9000));
+      }
+
+      function normalizeCode(raw) {
+        return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^CB/, '').trim();
+      }
+
+      function buildJoinUrl(code) {
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.set('join', code);
+          return u.toString();
+        } catch {
+          return `?join=${code}`;
+        }
+      }
+
+      // ---------- Toast ----------
       function showToast(message, type = 'info') {
         const container = $('toast-container');
         const colors = {
@@ -587,15 +487,6 @@
           el.style.transition = 'all 0.2s ease';
           setTimeout(() => el.remove(), 220);
         }, 2800);
-      }
-
-      function addLog(msg) {
-        const log = $('rtc-log');
-        const time = new Date().toLocaleTimeString('vi-VN', { hour12: false });
-        const line = document.createElement('div');
-        line.textContent = `[${time}] ${msg}`;
-        log.appendChild(line);
-        log.scrollTop = log.scrollHeight;
       }
 
       function copyText(text, label = 'Đã sao chép!') {
@@ -617,61 +508,42 @@
           document.execCommand('copy');
           showToast(label, 'success');
         } catch {
-          showToast('Không thể sao chép tự động, hãy nhấn Ctrl+C', 'warn');
+          showToast('Không thể sao chép tự động', 'warn');
         }
         ta.remove();
       }
 
-      // ---------- Room Code & Deterministic SVG Pattern ----------
-      function generateRoomCode() {
-        const num = Math.floor(1000 + Math.random() * 9000);
-        return `CB-${num}`;
-      }
-
-      function renderRoomVisual(code) {
-        const size = 9;
-        let seed = 0;
-        for (let i = 0; i < code.length; i++) seed = (seed * 31 + code.charCodeAt(i)) >>> 0;
-        const nextRand = () => {
-          seed = (seed * 1664525 + 1013904223) >>> 0;
-          return seed / 4294967296;
-        };
-
-        let rects = '';
-        const isFinder = (r, c) =>
-          (r < 3 && c < 3) || (r < 3 && c >= size - 3) || (r >= size - 3 && c < 3);
-
-        for (let r = 0; r < size; r++) {
-          for (let c = 0; c < size; c++) {
-            let filled = false;
-            if (isFinder(r, c)) {
-              const lr = r >= size - 3 ? r - (size - 3) : r;
-              const lc = c >= size - 3 ? c - (size - 3) : c;
-              filled = (lr === 0 || lr === 2 || lc === 0 || lc === 2 || (lr === 1 && lc === 1));
-            } else {
-              filled = nextRand() > 0.45;
-            }
-            if (filled) {
-              rects += `<rect x="${c}" y="${r}" width="0.96" height="0.96" rx="0.18" fill="#09090b" />`;
-            }
-          }
-        }
-        $('room-visual-code').innerHTML = `<svg viewBox="0 0 ${size} ${size}" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+      // ---------- QR Code ----------
+      function renderQR(code) {
         $('room-code-display').textContent = code;
+        const container = $('qr-container');
+        container.innerHTML = '';
+        const url = buildJoinUrl(code);
+        if (window.QRCode) {
+          new QRCode(container, {
+            text: url,
+            width: 128,
+            height: 128,
+            colorDark: '#09090b',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          container.innerHTML = `<div class="text-[10px] font-mono text-zinc-900 font-bold text-center">${code}</div>`;
+        }
       }
 
-      // ---------- Status Update ----------
+      // ---------- Status ----------
       function updateGlobalStatus(mode, text) {
         const dot = $('status-dot');
         const label = $('status-text');
         const hudDot = $('hud-dot');
         const hudSource = $('hud-source');
         label.textContent = text;
-
         if (mode === 'webrtc') {
           dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
           hudDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-          hudSource.textContent = 'WEBRTC P2P';
+          hudSource.textContent = 'LIVE PHONE';
         } else if (mode === 'local') {
           dot.className = 'w-2 h-2 rounded-full bg-sky-400';
           hudDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400';
@@ -683,10 +555,219 @@
         }
       }
 
-      // ---------- Tab Navigation ----------
+      function setPcPeerStatus(color, text) {
+        const map = {
+          green: 'bg-emerald-400',
+          amber: 'bg-amber-400 animate-pulse',
+          red: 'bg-rose-400',
+          gray: 'bg-zinc-600'
+        };
+        $('pc-peer-dot').className = `w-2 h-2 rounded-full ${map[color] || map.gray}`;
+        $('pc-peer-text').textContent = text;
+      }
+
+      // ---------- PeerJS PC Receiver ----------
+      function startPcReceiverPeer() {
+        if (state.pcPeer) {
+          try { state.pcPeer.destroy(); } catch {}
+          state.pcPeer = null;
+        }
+        renderQR(state.roomCode);
+
+        if (!window.Peer) {
+          setPcPeerStatus('amber', 'Chưa tải được PeerJS (hãy mở bằng mạng có internet).');
+          return;
+        }
+
+        const peerId = PEER_PREFIX + state.roomCode;
+        setPcPeerStatus('amber', `Đang mở phòng ${state.roomCode}...`);
+
+        try {
+          const peer = new Peer(peerId, { debug: 0 });
+          state.pcPeer = peer;
+
+          peer.on('open', () => {
+            setPcPeerStatus('green', `Sẵn sàng! Quét QR hoặc nhập mã ${state.roomCode} trên điện thoại.`);
+          });
+
+          peer.on('call', (call) => {
+            setPcPeerStatus('amber', 'Điện thoại đang kết nối...');
+            call.answer();
+            state.activeCall = call;
+
+            call.on('stream', (remoteStream) => {
+              showVideoStream(remoteStream, 'webrtc');
+              setPcPeerStatus('green', 'Đã kết nối camera điện thoại thành công!');
+              showToast('Đã nhận hình từ điện thoại!', 'success');
+            });
+
+            call.on('close', () => {
+              if (state.sourceMode === 'webrtc') showVideoStream(null, 'demo');
+              setPcPeerStatus('green', `Điện thoại đã ngắt. Chờ kết nối lại (${state.roomCode}).`);
+              showToast('Điện thoại đã ngắt kết nối.', 'info');
+            });
+
+            call.on('error', () => {
+              setPcPeerStatus('red', 'Lỗi truyền video từ điện thoại.');
+            });
+          });
+
+          peer.on('error', (err) => {
+            if (err && err.type === 'unavailable-id') {
+              state.roomCode = generateRoomCode();
+              startPcReceiverPeer();
+              return;
+            }
+            setPcPeerStatus('amber', 'Kênh tự động tạm gián đoạn — kiểm tra mạng hoặc bấm Đổi mã.');
+          });
+        } catch {
+          setPcPeerStatus('amber', 'Không thể khởi tạo PeerJS ở môi trường hiện tại.');
+        }
+      }
+
+      // ---------- PeerJS Phone Sender ----------
+      async function getPhoneMediaStream() {
+        const [w, h] = $('phone-res').value.split('x').map(Number);
+        const fps = Number($('phone-fps').value);
+        const facing = $('phone-facing').value;
+        const audio = $('chk-audio').checked;
+        return await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facing },
+            width: { ideal: w },
+            height: { ideal: h },
+            frameRate: { ideal: fps }
+          },
+          audio
+        });
+      }
+
+      function stopPhoneSession() {
+        if (state.activeCall) {
+          try { state.activeCall.close(); } catch {}
+          state.activeCall = null;
+        }
+        if (state.senderPeer) {
+          try { state.senderPeer.destroy(); } catch {}
+          state.senderPeer = null;
+        }
+        if (state.phoneStream) {
+          state.phoneStream.getTracks().forEach((t) => t.stop());
+          state.phoneStream = null;
+        }
+        if (state.wakeLock) {
+          try { state.wakeLock.release(); } catch {}
+          state.wakeLock = null;
+        }
+        $('phone-video').srcObject = null;
+        $('phone-video').classList.add('hidden');
+        $('phone-placeholder').classList.remove('hidden');
+        $('btn-connect-label').textContent = 'Kết nối & Phát';
+        $('btn-connect-send').className = 'inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shadow-lg shadow-emerald-950/50 shrink-0';
+        $('phone-state-badge').textContent = 'Sẵn sàng';
+        $('phone-state-badge').className = 'px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 text-[11px] font-medium';
+      }
+
+      async function togglePhoneConnectAndStream() {
+        if (state.phoneStream) {
+          stopPhoneSession();
+          showToast('Đã ngắt phát camera.', 'info');
+          return;
+        }
+        const code = normalizeCode($('input-target-code').value);
+        if (code.length < 3) {
+          showToast('Hãy nhập mã phòng trên màn hình PC (ví dụ 4829).', 'warn');
+          $('input-target-code').focus();
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Trình duyệt không cho phép mở camera (cần chạy trên HTTPS).', 'error');
+          return;
+        }
+
+        try {
+          $('phone-state-badge').textContent = 'Đang mở camera...';
+          const stream = await getPhoneMediaStream();
+          state.phoneStream = stream;
+
+          const pv = $('phone-video');
+          pv.srcObject = stream;
+          pv.classList.remove('hidden');
+          $('phone-placeholder').classList.add('hidden');
+
+          if ($('chk-wakelock').checked && 'wakeLock' in navigator) {
+            try { state.wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+          }
+
+          if (!window.Peer) {
+            showToast('Chưa tải được PeerJS để gửi tới PC.', 'error');
+            return;
+          }
+
+          $('phone-state-badge').textContent = `Đang gọi PC (${code})...`;
+          $('btn-connect-label').textContent = 'Dừng phát';
+          $('btn-connect-send').className = 'inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition shadow-lg shrink-0';
+
+          const peer = new Peer({ debug: 0 });
+          state.senderPeer = peer;
+
+          peer.on('open', () => {
+            const call = peer.call(PEER_PREFIX + code, stream);
+            state.activeCall = call;
+            if (!call) {
+              showToast('Không thể gọi tới mã phòng này.', 'error');
+              return;
+            }
+            $('phone-state-badge').textContent = `Đang phát tới ${code}`;
+            $('phone-state-badge').className = 'px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-medium border border-emerald-500/30';
+            showToast(`Đang phát camera tới PC (${code})!`, 'success');
+            call.on('close', () => {
+              showToast('PC đã đóng kết nối.', 'info');
+              stopPhoneSession();
+            });
+          });
+
+          peer.on('error', (err) => {
+            showToast(`Lỗi kết nối PC: ${err.type || err.message}`, 'error');
+            stopPhoneSession();
+          });
+        } catch (err) {
+          showToast(`Không mở được camera: ${err.message || 'bị từ chối quyền'}`, 'warn');
+          stopPhoneSession();
+        }
+      }
+
+      async function switchPhoneLens() {
+        const sel = $('phone-facing');
+        sel.value = sel.value === 'environment' ? 'user' : 'environment';
+        if (!state.phoneStream) {
+          showToast(`Đã chọn ${sel.value === 'environment' ? 'Camera sau' : 'Camera trước'}.`);
+          return;
+        }
+        try {
+          const newStream = await getPhoneMediaStream();
+          const newVideoTrack = newStream.getVideoTracks()[0];
+          const oldVideoTrack = state.phoneStream.getVideoTracks()[0];
+
+          if (state.activeCall && state.activeCall.peerConnection) {
+            const sender = state.activeCall.peerConnection.getSenders().find((s) => s.track && s.track.kind === 'video');
+            if (sender && newVideoTrack) await sender.replaceTrack(newVideoTrack);
+          }
+          if (oldVideoTrack) oldVideoTrack.stop();
+          state.phoneStream.removeTrack(oldVideoTrack);
+          state.phoneStream.addTrack(newVideoTrack);
+          $('phone-video').srcObject = state.phoneStream;
+          newStream.getAudioTracks().forEach((t) => t.stop());
+          showToast('Đã chuyển camera!', 'success');
+        } catch (err) {
+          showToast(`Không đổi được camera: ${err.message}`, 'warn');
+        }
+      }
+
+      // ---------- Tabs ----------
       function switchTab(tab) {
         state.activeTab = tab;
-        ['pc', 'phone', 'p2p'].forEach((t) => {
+        ['pc', 'phone'].forEach((t) => {
           $(`view-${t}`).classList.toggle('hidden', t !== tab);
         });
         document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -697,7 +778,7 @@
         });
       }
 
-      // ---------- Apply Visual Filters & Transform ----------
+      // ---------- Visual Effects ----------
       function applyVisualEffects() {
         const { brightness, contrast, saturate, zoom } = state.filters;
         const filterStr = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%)`;
@@ -705,8 +786,7 @@
         const scaleY = zoom / 100;
         const transformStr = `rotate(${state.rotate}deg) scale(${scaleX}, ${scaleY})`;
 
-        const targets = [$('pc-video'), $('demo-canvas'), $('freeze-canvas')];
-        targets.forEach((el) => {
+        [$('pc-video'), $('demo-canvas'), $('freeze-canvas')].forEach((el) => {
           el.style.filter = filterStr;
           el.style.transform = transformStr;
         });
@@ -724,7 +804,7 @@
         $('pc-grid').classList.toggle('hidden', !state.grid);
       }
 
-      // ---------- Animated Studio Demo Feed ----------
+      // ---------- Demo Canvas Feed ----------
       function drawDemoFrame(now) {
         if (state.sourceMode === 'demo' && !state.freeze) {
           const canvas = $('demo-canvas');
@@ -733,7 +813,6 @@
           const h = canvas.height;
           const t = now * 0.001;
 
-          // Deep studio gradient background
           const grad = ctx.createRadialGradient(
             w * (0.5 + Math.sin(t * 0.5) * 0.12),
             h * (0.45 + Math.cos(t * 0.4) * 0.08),
@@ -748,7 +827,6 @@
           ctx.fillStyle = grad;
           ctx.fillRect(0, 0, w, h);
 
-          // Subtle moving scan grid
           ctx.strokeStyle = 'rgba(255,255,255,0.045)';
           ctx.lineWidth = 1;
           const step = 64;
@@ -760,15 +838,13 @@
             ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
           }
 
-          // Center lens reticle rings
-          const cx = w / 2;
-          const cy = h / 2 - 12;
+          const cx = w / 2, cy = h / 2 - 16;
           ctx.save();
           ctx.translate(cx, cy);
           ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(0, 0, 120 + Math.sin(t * 2) * 5, 0, Math.PI * 2);
+          ctx.arc(0, 0, 118 + Math.sin(t * 2) * 5, 0, Math.PI * 2);
           ctx.stroke();
 
           ctx.rotate(t * 0.25);
@@ -776,13 +852,11 @@
           ctx.strokeStyle = 'rgba(99, 102, 241, 0.45)';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.arc(0, 0, 152, 0, Math.PI * 2);
+          ctx.arc(0, 0, 150, 0, Math.PI * 2);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
 
-          // Phone icon silhouette
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
           ctx.beginPath();
           ctx.roundRect(cx - 32, cy - 52, 64, 104, 12);
           ctx.strokeStyle = '#34d399';
@@ -791,47 +865,26 @@
           ctx.fill();
           ctx.stroke();
 
-          // Animated lens dot inside phone
           ctx.fillStyle = '#10b981';
-          ctx.beginPath();
-          ctx.arc(cx, cy - 22, 10, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy - 22, 10, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#d1fae5';
-          ctx.beginPath();
-          ctx.arc(cx - 3, cy - 25, 3, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(cx - 3, cy - 25, 3, 0, Math.PI * 2); ctx.fill();
 
-          // Audio / Signal bars at bottom of phone
           for (let i = 0; i < 5; i++) {
             const barH = 8 + Math.abs(Math.sin(t * 3 + i * 0.8)) * 18;
             ctx.fillStyle = 'rgba(52, 211, 153, 0.8)';
             ctx.fillRect(cx - 19 + i * 9, cy + 36 - barH, 5, barH);
           }
 
-          // Center Labels
           ctx.textAlign = 'center';
           ctx.fillStyle = '#f4f4f5';
-          ctx.font = '600 28px Inter, sans-serif';
-          ctx.fillText(`CamBridge • ${state.roomCode}`, cx, cy + 210);
+          ctx.font = '700 34px Inter, sans-serif';
+          ctx.fillText(`MÃ PHÒNG: ${state.roomCode}`, cx, cy + 214);
 
-          const ts = new Date().toLocaleTimeString('vi-VN', { hour12: false });
           ctx.fillStyle = '#94a3b8';
-          ctx.font = '500 18px monospace';
-          ctx.fillText(`ĐANG CHỜ TÍN HIỆU ĐIỆN THOẠI  •  ${ts}`, cx, cy + 244);
+          ctx.font = '500 18px Inter, sans-serif';
+          ctx.fillText('Quét mã QR bên phải để kết nối camera điện thoại ngay lập tức', cx, cy + 248);
 
-          // Corner framing brackets
-          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-          ctx.lineWidth = 3;
-          const m = 48, len = 36;
-          [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]].forEach(([px, py, dx, dy]) => {
-            ctx.beginPath();
-            ctx.moveTo(px + dx * len, py);
-            ctx.lineTo(px, py);
-            ctx.lineTo(px, py + dy * len);
-            ctx.stroke();
-          });
-
-          // FPS tracking
           state.demoFrameCount++;
           if (now - state.lastFpsTime >= 1000) {
             state.measuredFps = state.demoFrameCount;
@@ -843,7 +896,7 @@
         state.demoRafId = requestAnimationFrame(drawDemoFrame);
       }
 
-      // ---------- PC Video Source Switching ----------
+      // ---------- PC Video Switching ----------
       function showVideoStream(stream, mode) {
         const video = $('pc-video');
         const demo = $('demo-canvas');
@@ -856,9 +909,9 @@
             $('hud-res').textContent = `${video.videoWidth}×${video.videoHeight}`;
           };
           if (mode === 'webrtc') {
-            updateGlobalStatus('webrtc', 'Đã kết nối WebRTC P2P');
+            updateGlobalStatus('webrtc', 'Đã kết nối điện thoại');
           } else {
-            updateGlobalStatus('local', 'Đang dùng Webcam máy này');
+            updateGlobalStatus('local', 'Đang dùng Webcam máy');
           }
         } else {
           video.srcObject = null;
@@ -866,22 +919,20 @@
           demo.classList.remove('hidden');
           state.sourceMode = 'demo';
           $('hud-res').textContent = '1280×720';
-          updateGlobalStatus('demo', 'Chế độ Demo sẵn sàng');
+          updateGlobalStatus('demo', 'Đang chờ điện thoại');
         }
       }
 
-      // ---------- Local PC Webcam Test ----------
       async function toggleLocalCam() {
         if (state.localStream) {
           state.localStream.getTracks().forEach((t) => t.stop());
           state.localStream = null;
-          $('btn-local-cam-label').textContent = 'Bật Webcam máy này';
+          $('btn-local-cam-label').textContent = 'Thử Webcam máy';
           showVideoStream(null, 'demo');
-          showToast('Đã tắt webcam, quay về tín hiệu Demo.');
           return;
         }
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast('Trình duyệt không hỗ trợ mở camera ở môi trường này.', 'error');
+          showToast('Trình duyệt không hỗ trợ mở camera.', 'error');
           return;
         }
         try {
@@ -892,13 +943,13 @@
           state.localStream = stream;
           $('btn-local-cam-label').textContent = 'Tắt Webcam';
           showVideoStream(stream, 'local');
-          showToast('Đã bật webcam máy này!', 'success');
+          showToast('Đã bật webcam máy!', 'success');
         } catch (err) {
           showToast(`Không mở được camera: ${err.message || 'bị từ chối quyền'}`, 'warn');
         }
       }
 
-      // ---------- Freeze Frame & Snapshot ----------
+      // ---------- Freeze & Snapshot ----------
       function getActiveDrawSource() {
         if (state.sourceMode === 'demo') {
           return { el: $('demo-canvas'), w: $('demo-canvas').width, h: $('demo-canvas').height };
@@ -918,7 +969,6 @@
           freezeCanvas.classList.remove('hidden');
           $('freeze-badge').classList.remove('hidden');
           $('btn-freeze').classList.add('border-amber-500/70', 'text-amber-300');
-          showToast('Đã đóng băng khung hình.');
         } else {
           freezeCanvas.classList.add('hidden');
           $('freeze-badge').classList.add('hidden');
@@ -938,211 +988,13 @@
         ctx.rotate((state.rotate * Math.PI) / 180);
         ctx.scale((state.mirror ? -1 : 1) * (zoom / 100), zoom / 100);
         ctx.drawImage(state.freeze ? $('freeze-canvas') : el, -w / 2, -h / 2, w, h);
-
         const a = document.createElement('a');
         a.href = out.toDataURL('image/png');
         a.download = `cambridge-${state.roomCode}-${Date.now()}.png`;
         a.click();
-        showToast('Đã lưu ảnh chụp PNG!', 'success');
+        showToast('Đã tải ảnh PNG!', 'success');
       }
 
-      // ---------- Phone Sender Camera ----------
-      async function togglePhoneCamera() {
-        const btnLabel = $('btn-phone-toggle-label');
-        const badge = $('phone-state-badge');
-        if (state.phoneStream) {
-          state.phoneStream.getTracks().forEach((t) => t.stop());
-          state.phoneStream = null;
-          $('phone-video').srcObject = null;
-          $('phone-video').classList.add('hidden');
-          $('phone-placeholder').classList.remove('hidden');
-          btnLabel.textContent = 'Bật Camera phát';
-          badge.textContent = 'Chưa mở camera';
-          badge.className = 'px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 text-[11px] font-medium';
-          if (state.wakeLock) {
-            try { await state.wakeLock.release(); } catch {}
-            state.wakeLock = null;
-          }
-          return;
-        }
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast('Trình duyệt không hỗ trợ camera ở chế độ này.', 'error');
-          return;
-        }
-        const [w, h] = $('phone-res').value.split('x').map(Number);
-        const fps = Number($('phone-fps').value);
-        const facing = $('phone-facing').value;
-        const audio = $('chk-audio').checked;
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: facing },
-              width: { ideal: w },
-              height: { ideal: h },
-              frameRate: { ideal: fps }
-            },
-            audio
-          });
-          state.phoneStream = stream;
-          const pv = $('phone-video');
-          pv.srcObject = stream;
-          pv.classList.remove('hidden');
-          $('phone-placeholder').classList.add('hidden');
-          btnLabel.textContent = 'Tắt Camera phát';
-          badge.textContent = 'Đang phát camera';
-          badge.className = 'px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-medium border border-emerald-500/30';
-          addLog(`Camera điện thoại đã sẵn sàng (${w}x${h} @ ${fps}fps).`);
-          showToast('Đã mở camera phát!', 'success');
-
-          if ($('chk-wakelock').checked && 'wakeLock' in navigator) {
-            try {
-              state.wakeLock = await navigator.wakeLock.request('screen');
-              addLog('Đã bật Wake Lock giữ sáng màn hình.');
-            } catch {
-              addLog('Không bật được Wake Lock trên trình duyệt này.');
-            }
-          }
-        } catch (err) {
-          showToast(`Không mở được camera: ${err.message || 'cần cấp quyền'}`, 'warn');
-          addLog(`Lỗi camera điện thoại: ${err.message}`);
-        }
-      }
-
-      // ---------- WebRTC Signaling (Manual + BroadcastChannel) ----------
-      function initBroadcastChannel() {
-        if (!('BroadcastChannel' in window)) return;
-        state.channel = new BroadcastChannel('cambridge_webrtc_v1');
-        state.channel.onmessage = (ev) => {
-          const msg = ev.data || {};
-          if (msg.type === 'offer' && msg.sdp) {
-            $('txt-offer-in').value = msg.sdp;
-            addLog('Nhận được SDP Offer tự động từ tab khác!');
-            showToast('Đã nhận Offer từ tab bên kia!', 'info');
-          } else if (msg.type === 'answer' && msg.sdp) {
-            $('txt-answer-in').value = msg.sdp;
-            addLog('Nhận được SDP Answer tự động từ tab khác!');
-            showToast('Đã nhận Answer từ tab bên kia!', 'info');
-          }
-        };
-      }
-
-      function waitForIceComplete(pc) {
-        return new Promise((resolve) => {
-          if (pc.iceGatheringState === 'complete') return resolve();
-          const timeout = setTimeout(resolve, 2500);
-          pc.onicegatheringstatechange = () => {
-            if (pc.iceGatheringState === 'complete') {
-              clearTimeout(timeout);
-              resolve();
-            }
-          };
-        });
-      }
-
-      async function createOfferFlow(streamOverride = null) {
-        let stream = streamOverride || state.phoneStream;
-        if (!stream) {
-          stream = $('demo-canvas').captureStream(30);
-          addLog('Chưa bật camera điện thoại — tạm dùng luồng Demo Canvas để tạo Offer.');
-        }
-        if (state.senderPC) state.senderPC.close();
-        const pc = new RTCPeerConnection(ICE_CONFIG);
-        state.senderPC = pc;
-
-        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-        pc.onconnectionstatechange = () => {
-          $('sender-rtc-state').textContent = pc.connectionState;
-          addLog(`[Sender] WebRTC state: ${pc.connectionState}`);
-        };
-
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        await waitForIceComplete(pc);
-
-        const sdpJson = JSON.stringify(pc.localDescription);
-        $('txt-offer-out').value = sdpJson;
-        if (state.channel) state.channel.postMessage({ type: 'offer', sdp: sdpJson });
-        addLog('Đã tạo SDP Offer thành công.');
-        showToast('Đã tạo SDP Offer!', 'success');
-        return sdpJson;
-      }
-
-      async function createAnswerFlow(offerJsonOverride = null) {
-        const raw = offerJsonOverride || $('txt-offer-in').value.trim();
-        if (!raw) {
-          showToast('Hãy dán SDP Offer từ Điện thoại trước.', 'warn');
-          return null;
-        }
-        let offerDesc;
-        try {
-          offerDesc = JSON.parse(raw);
-        } catch {
-          showToast('Chuỗi Offer không hợp lệ (sai định dạng JSON).', 'error');
-          return null;
-        }
-        if (state.receiverPC) state.receiverPC.close();
-        const pc = new RTCPeerConnection(ICE_CONFIG);
-        state.receiverPC = pc;
-
-        pc.ontrack = (event) => {
-          const [remoteStream] = event.streams;
-          if (remoteStream) {
-            showVideoStream(remoteStream, 'webrtc');
-            addLog('Đã nhận luồng video WebRTC P2P thành công!');
-            showToast('Kết nối WebRTC thành công!', 'success');
-          }
-        };
-        pc.onconnectionstatechange = () => {
-          $('receiver-rtc-state').textContent = pc.connectionState;
-          addLog(`[Receiver] WebRTC state: ${pc.connectionState}`);
-        };
-
-        await pc.setRemoteDescription(offerDesc);
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        await waitForIceComplete(pc);
-
-        const answerJson = JSON.stringify(pc.localDescription);
-        $('txt-answer-out').value = answerJson;
-        if (state.channel) state.channel.postMessage({ type: 'answer', sdp: answerJson });
-        addLog('Đã tạo SDP Answer thành công.');
-        showToast('Đã tạo SDP Answer!', 'success');
-        return answerJson;
-      }
-
-      async function applyAnswerFlow(answerJsonOverride = null) {
-        const raw = answerJsonOverride || $('txt-answer-in').value.trim();
-        if (!state.senderPC || !raw) {
-          showToast('Cần tạo Offer trước và dán SDP Answer hợp lệ.', 'warn');
-          return;
-        }
-        try {
-          const desc = JSON.parse(raw);
-          await state.senderPC.setRemoteDescription(desc);
-          addLog('Đã áp dụng SDP Answer — đang thiết lập kết nối P2P...');
-          showToast('Đã hoàn tất bắt tay WebRTC!', 'success');
-        } catch (err) {
-          showToast(`Answer không hợp lệ: ${err.message}`, 'error');
-        }
-      }
-
-      async function runDemoLoopback() {
-        try {
-          addLog('Bắt đầu chạy thử Demo WebRTC Loopback nội bộ...');
-          const demoStream = state.phoneStream || $('demo-canvas').captureStream(30);
-          const offerSdp = await createOfferFlow(demoStream);
-          $('txt-offer-in').value = offerSdp;
-          const answerSdp = await createAnswerFlow(offerSdp);
-          $('txt-answer-in').value = answerSdp;
-          await applyAnswerFlow(answerSdp);
-          switchTab('pc');
-        } catch (err) {
-          addLog(`Lỗi Demo Loopback: ${err.message}`);
-          showToast('Trình duyệt chặn loopback WebRTC, hãy thử trên tab thường.', 'warn');
-        }
-      }
-
-      // ---------- OBS Clean Mode & Fullscreen ----------
       function setObsClean(enabled) {
         document.body.classList.toggle('obs-clean', enabled);
       }
@@ -1150,24 +1002,20 @@
       function toggleFullscreen() {
         const wrapper = $('pc-stage-wrapper');
         if (!document.fullscreenElement) {
-          wrapper.requestFullscreen?.().catch(() => {
-            setObsClean(true);
-            showToast('Đã bật chế độ toàn khung hình.', 'info');
-          });
+          wrapper.requestFullscreen?.().catch(() => setObsClean(true));
         } else {
           document.exitFullscreen?.();
         }
       }
 
-      // ---------- Event Listeners ----------
+      // ---------- Events ----------
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      $('btn-jump-p2p').addEventListener('click', () => switchTab('p2p'));
-      $('btn-phone-to-p2p').addEventListener('click', () => switchTab('p2p'));
       $('btn-local-cam').addEventListener('click', toggleLocalCam);
-      $('btn-phone-toggle').addEventListener('click', togglePhoneCamera);
+      $('btn-connect-send').addEventListener('click', togglePhoneConnectAndStream);
+      $('btn-switch-cam').addEventListener('click', switchPhoneLens);
 
       $('btn-mirror').addEventListener('click', () => { state.mirror = !state.mirror; applyVisualEffects(); });
       $('btn-rotate').addEventListener('click', () => { state.rotate = (state.rotate + 90) % 360; applyVisualEffects(); });
@@ -1179,20 +1027,18 @@
       $('btn-fullscreen').addEventListener('click', toggleFullscreen);
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && document.body.classList.contains('obs-clean')) {
-          setObsClean(false);
-        }
+        if (e.key === 'Escape' && document.body.classList.contains('obs-clean')) setObsClean(false);
       });
 
       $('btn-new-room').addEventListener('click', () => {
         state.roomCode = generateRoomCode();
-        renderRoomVisual(state.roomCode);
-        showToast(`Đã tạo mã phòng mới: ${state.roomCode}`, 'success');
+        startPcReceiverPeer();
+        showToast(`Đã đổi mã phòng mới: ${state.roomCode}`, 'success');
       });
 
-      $('btn-copy-room').addEventListener('click', () => copyText(state.roomCode, `Đã sao chép ${state.roomCode}`));
+      $('btn-copy-room').addEventListener('click', () => copyText(state.roomCode, `Đã copy mã ${state.roomCode}`));
+      $('btn-copy-link').addEventListener('click', () => copyText(buildJoinUrl(state.roomCode), 'Đã copy link kết nối nhanh!'));
 
-      // Filters
       ['brightness', 'contrast', 'saturate', 'zoom'].forEach((key) => {
         $(`filter-${key}`).addEventListener('input', (e) => {
           state.filters[key] = Number(e.target.value);
@@ -1238,7 +1084,6 @@
         });
       });
 
-      // HUD Toggle
       $('btn-toggle-hud').addEventListener('click', () => {
         state.showHud = !state.showHud;
         $('pc-hud').classList.toggle('hidden', !state.showHud);
@@ -1251,23 +1096,25 @@
           : 'inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1';
       });
 
-      // WebRTC buttons
-      $('btn-create-offer').addEventListener('click', () => createOfferFlow());
-      $('btn-create-answer').addEventListener('click', () => createAnswerFlow());
-      $('btn-apply-answer').addEventListener('click', () => applyAnswerFlow());
-      $('btn-demo-loopback').addEventListener('click', runDemoLoopback);
-      $('btn-copy-offer').addEventListener('click', () => copyText($('txt-offer-out').value, 'Đã copy SDP Offer!'));
-      $('btn-copy-answer').addEventListener('click', () => copyText($('txt-answer-out').value, 'Đã copy SDP Answer!'));
-      $('btn-clear-log').addEventListener('click', () => { $('rtc-log').innerHTML = ''; });
-
       // ---------- Init ----------
       if (window.lucide && window.lucide.createIcons) {
         window.lucide.createIcons();
       }
-      renderRoomVisual(state.roomCode);
       applyVisualEffects();
-      initBroadcastChannel();
       state.demoRafId = requestAnimationFrame(drawDemoFrame);
+
+      // Auto-detect ?join=CODE when phone scans QR
+      let joinCode = '';
+      try {
+        joinCode = normalizeCode(new URLSearchParams(window.location.search).get('join'));
+      } catch {}
+
+      if (joinCode) {
+        $('input-target-code').value = joinCode;
+        switchTab('phone');
+        showToast(`Đã nhận mã phòng ${joinCode}. Bấm "Kết nối & Phát"!`, 'info');
+      }
+      startPcReceiverPeer();
     })();
   </script>
 </body>
